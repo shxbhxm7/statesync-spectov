@@ -154,11 +154,72 @@ export function createApp(pool) {
     }),
   );
 
+  // Save or update device state
+  app.put(
+    "/api/state",
+    wrap(async (req, res) => {
+      const { deviceId, dashboardId = null, state } = req.body ?? {};
+
+      if (
+        typeof deviceId !== "string" ||
+        !deviceId ||
+        typeof state !== "object" ||
+        state === null
+      ) {
+        return res.status(400).json({
+          error: "deviceId and state are required",
+        });
+      }
+
+      if (dashboardId !== null && !Number.isInteger(dashboardId)) {
+        return res.status(400).json({
+          error: "dashboardId must be a number or null",
+        });
+      }
+
+      const { rows } = await pool.query(
+        `INSERT INTO state_snapshots
+          (device_id, dashboard_id, state)
+         VALUES ($1, $2, $3)
+         ON CONFLICT (device_id)
+         DO UPDATE SET
+           dashboard_id = $2,
+           state = $3,
+           updated_at = NOW()
+         RETURNING *`,
+        [deviceId, dashboardId, JSON.stringify(state)],
+      );
+
+      res.json(rows[0]);
+    }),
+  );
+
+  // Retrieve latest saved state
+  app.get(
+    "/api/state/latest",
+    wrap(async (req, res) => {
+      const { rows } = await pool.query(
+        `SELECT * FROM state_snapshots
+         ORDER BY updated_at DESC
+         LIMIT 1`,
+      );
+
+      res.json(rows[0] ?? null);
+    }),
+  );
+
+  // Global error handler
   // Global error handler
   app.use((err, req, res, next) => {
     if (err.type === "entity.parse.failed") {
       return res.status(400).json({
         error: "Request body is not valid JSON",
+      });
+    }
+
+    if (err.code === "23503") {
+      return res.status(400).json({
+        error: "Referenced dashboard does not exist",
       });
     }
 
