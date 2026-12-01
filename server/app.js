@@ -1,16 +1,25 @@
 import express from "express";
 import cors from "cors";
 
+const wrap = (fn) => (req, res, next) =>
+  Promise.resolve(fn(req, res, next)).catch(next);
+
+const isId = (value) => /^\d+$/.test(String(value));
+
+const cleanTitle = (value) => (typeof value === "string" ? value.trim() : "");
+
 export function createApp(pool) {
   const app = express();
 
   app.use(cors());
   app.use(express.json());
 
+  // Server health check
   app.get("/api/health", (req, res) => {
     res.json({ ok: true });
   });
 
+  // Database health check
   app.get("/api/db-health", async (req, res) => {
     try {
       await pool.query("SELECT 1");
@@ -27,6 +36,137 @@ export function createApp(pool) {
         message: "Database connection failed",
       });
     }
+  });
+
+  // Get all dashboards
+  app.get(
+    "/api/dashboards",
+    wrap(async (req, res) => {
+      const { rows } = await pool.query(
+        "SELECT * FROM dashboards ORDER BY updated_at DESC",
+      );
+
+      res.json(rows);
+    }),
+  );
+
+  // Get a dashboard by ID
+  app.get(
+    "/api/dashboards/:id",
+    wrap(async (req, res) => {
+      if (!isId(req.params.id)) {
+        return res.status(400).json({
+          error: "id must be a number",
+        });
+      }
+
+      const { rows } = await pool.query(
+        "SELECT * FROM dashboards WHERE id = $1",
+        [req.params.id],
+      );
+
+      if (rows.length === 0) {
+        return res.status(404).json({
+          error: "not found",
+        });
+      }
+
+      res.json(rows[0]);
+    }),
+  );
+
+  // Create a dashboard
+  app.post(
+    "/api/dashboards",
+    wrap(async (req, res) => {
+      const title = cleanTitle(req.body?.title);
+
+      if (!title || title.length > 120) {
+        return res.status(400).json({
+          error: "title is required (max 120 characters)",
+        });
+      }
+
+      const { rows } = await pool.query(
+        "INSERT INTO dashboards (title) VALUES ($1) RETURNING *",
+        [title],
+      );
+
+      res.status(201).json(rows[0]);
+    }),
+  );
+
+  // Update a dashboard with version checking
+  app.put(
+    "/api/dashboards/:id",
+    wrap(async (req, res) => {
+      if (!isId(req.params.id)) {
+        return res.status(400).json({
+          error: "id must be a number",
+        });
+      }
+
+      const title = cleanTitle(req.body?.title);
+      const { widgets, baseVersion } = req.body ?? {};
+
+      if (
+        !title ||
+        title.length > 120 ||
+        !Array.isArray(widgets) ||
+        !Number.isInteger(baseVersion)
+      ) {
+        return res.status(400).json({
+          error:
+            "title, widgets (array) and baseVersion (integer) are required",
+        });
+      }
+
+      const updated = await pool.query(
+        `UPDATE dashboards
+         SET title = $1,
+             widgets = $2,
+             version = version + 1,
+             updated_at = NOW()
+         WHERE id = $3 AND version = $4
+         RETURNING *`,
+        [title, JSON.stringify(widgets), req.params.id, baseVersion],
+      );
+
+      if (updated.rows.length === 1) {
+        return res.json(updated.rows[0]);
+      }
+
+      const existing = await pool.query(
+        "SELECT version FROM dashboards WHERE id = $1",
+        [req.params.id],
+      );
+
+      if (existing.rows.length === 0) {
+        return res.status(404).json({
+          error: "dashboard not found",
+        });
+      }
+
+      res.status(409).json({
+        error: "version conflict",
+        currentVersion: existing.rows[0].version,
+      });
+    }),
+  );
+
+  // Global error handler
+  app.use((err, req, res, next) => {
+    if (err.type === "entity.parse.failed") {
+      return res.status(400).json({
+        error: "Request body is not valid JSON",
+      });
+    }
+
+    console.error(err);
+
+    res.status(500).json({
+      error: "Internal server error",
+    });
   });
 
   return app;
