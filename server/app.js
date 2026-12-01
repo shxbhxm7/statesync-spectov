@@ -208,7 +208,24 @@ export function createApp(pool) {
     }),
   );
 
-  // Global error handler
+  // Retrieve devices with saved application state
+  app.get(
+    "/api/devices",
+    wrap(async (req, res) => {
+      const { rows } = await pool.query(
+        `SELECT
+           device_id,
+           dashboard_id,
+           state->>'deviceName' AS device_name,
+           updated_at
+         FROM state_snapshots
+         ORDER BY updated_at DESC`,
+      );
+
+      res.json(rows);
+    }),
+  );
+
   // Global error handler
   app.use((err, req, res, next) => {
     if (err.type === "entity.parse.failed") {

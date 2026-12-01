@@ -330,3 +330,38 @@ describe("State persistence", () => {
     expect(res.status).toBe(400);
   });
 });
+
+describe("Device API", () => {
+  it("returns devices with saved snapshots", async () => {
+    const dashboard = await makeDashboard();
+
+    await request(app)
+      .put("/api/state")
+      .send({
+        deviceId: "laptop",
+        dashboardId: dashboard.id,
+        state: {
+          deviceName: "Laptop A",
+          step: 2,
+        },
+      });
+
+    const res = await request(app).get("/api/devices");
+
+    expect(res.status).toBe(200);
+    expect(res.body).toHaveLength(1);
+
+    expect(res.body[0]).toMatchObject({
+      device_id: "laptop",
+      device_name: "Laptop A",
+      dashboard_id: dashboard.id,
+    });
+  });
+
+  it("returns an empty array without snapshots", async () => {
+    const res = await request(app).get("/api/devices");
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual([]);
+  });
+});
