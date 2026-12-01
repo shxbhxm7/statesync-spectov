@@ -782,3 +782,279 @@ a {
     font-size: 11px;
   }
 }
+
+/* Dashboard editor */
+
+.back-link {
+  display: inline-block;
+  margin-bottom: 20px;
+
+  color: var(--primary);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.editor-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+
+  margin-bottom: 24px;
+}
+
+.editor-heading {
+  flex: 1;
+  min-width: 0;
+}
+
+.editor-title-input {
+  width: 100%;
+  padding: 8px 0;
+
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+
+  color: var(--text);
+  font-size: 26px;
+  font-weight: 700;
+
+  outline: none;
+}
+
+.editor-title-input:focus {
+  padding-left: 10px;
+  border-color: var(--primary);
+  background: var(--surface);
+}
+
+.editor-meta {
+  margin: 6px 0 0;
+
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* Workflow navigation */
+
+.editor-workflow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+
+  padding: 18px 20px;
+  margin-bottom: 24px;
+
+  background: var(--primary);
+  border-radius: 12px;
+}
+
+.workflow-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.secondary-button {
+  padding: 9px 16px;
+
+  background: #ffffff;
+  color: var(--primary-dark);
+
+  border: 1px solid var(--border);
+  border-radius: 7px;
+
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.secondary-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Editor layout */
+
+.editor-layout {
+  display: grid;
+  grid-template-columns: 210px minmax(0, 1fr);
+  align-items: start;
+  gap: 20px;
+}
+
+/* Widget toolbar */
+
+.widget-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+
+  padding: 18px;
+
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.widget-toolbar h3 {
+  margin: 0 0 6px;
+  font-size: 15px;
+}
+
+.widget-toolbar button {
+  padding: 12px;
+
+  background: var(--primary-light);
+  color: var(--primary-dark);
+
+  border: 1px solid transparent;
+  border-radius: 7px;
+
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.widget-toolbar button:hover {
+  border-color: var(--primary);
+}
+
+.widget-count {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* Dashboard canvas */
+
+.editor-canvas {
+  min-width: 0;
+  min-height: 350px;
+  padding: 22px;
+
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.editor-canvas h2 {
+  margin: 0 0 20px;
+  font-size: 18px;
+}
+
+.editor-widget-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.editor-widget {
+  min-width: 0;
+  padding: 14px;
+
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: 10px;
+}
+
+.widget-selected {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px #4f46e51a;
+}
+
+.widget-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+
+  margin-bottom: 12px;
+}
+
+.widget-header h3 {
+  margin: 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.remove-widget {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+
+  border: none;
+  border-radius: 6px;
+
+  background: #fef2f2;
+  color: #b91c1c;
+
+  font-size: 20px;
+}
+
+.remove-widget:hover {
+  background: #fee2e2;
+}
+
+.widget-preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 100%;
+  min-height: 110px;
+  padding: 12px;
+
+  background: var(--primary-light);
+  color: var(--primary-dark);
+
+  border: none;
+  border-radius: 8px;
+
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.success-message {
+  padding: 12px 16px;
+  margin-bottom: 20px;
+
+  background: var(--success-light);
+  color: var(--success);
+
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.editor-page button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Responsive editor */
+
+@media (max-width: 1100px) {
+  .editor-layout {
+    grid-template-columns: 180px minmax(0, 1fr);
+  }
+
+  .editor-widget-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .editor-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .editor-header {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .editor-title-input {
+    font-size: 22px;
+  }
+}
