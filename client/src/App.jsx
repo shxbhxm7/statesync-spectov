@@ -1,33 +1,38 @@
-import { useEffect, useState } from "react";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+
+import Sidebar from "./components/SideBar.jsx";
+import Home from "./pages/Home.jsx";
+import Editor from "./pages/Editor.jsx";
+import Timeline from "./pages/Timeline.jsx";
+import Devices from "./pages/Devices.jsx";
+import Settings from "./pages/Settings.jsx";
 
 export default function App() {
-  const [status, setStatus] = useState("Connecting...");
-
-  useEffect(() => {
-    fetch("/api/health")
-      .then((res) => {
-        if (!res.ok) {
-          throw new Error("Connection failed");
-        }
-
-        return res.json();
-      })
-      .then((data) => {
-        setStatus(data.ok ? "Connected" : "Disconnected");
-      })
-      .catch(() => {
-        setStatus("Disconnected");
-      });
-  }, []);
-
   return (
-    <main className="container">
-      <h1>StateSync</h1>
-      <p>Application state management and synchronization</p>
+    <BrowserRouter>
+      <div className="layout">
+        <Sidebar />
 
-      <div className="status">
-        Backend status: {status}
+        <main className="main">
+          <Routes>
+            <Route path="/" element={<Home />} />
+
+            <Route path="/dashboards" element={<Home />} />
+
+            <Route path="/editor" element={<Navigate to="/" replace />} />
+
+            <Route path="/editor/:id" element={<Editor />} />
+
+            <Route path="/timeline" element={<Timeline />} />
+
+            <Route path="/devices" element={<Devices />} />
+
+            <Route path="/settings" element={<Settings />} />
+
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </main>
       </div>
-    </main>
+    </BrowserRouter>
   );
 }
