@@ -48,3 +48,7 @@ export function saveState(data) {
 export function getLatestState() {
   return request("/state/latest");
 }
+
+export function getDevices() {
+  return request("/devices");
+}

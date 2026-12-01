@@ -1,10 +1,11 @@
+import DeviceList from "../components/DeviceList.jsx";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import ResumeCard from "../components/ResumeCard.jsx";
 import DashboardCard from "../components/DashboardCard.jsx";
 
-import { getDashboards, createDashboard } from "../api.js";
+import { getDashboards, createDashboard, getDevices } from "../api.js";
 
 const demoSnapshot = {
   dashboardId: 2,
@@ -19,7 +20,8 @@ const demoSnapshot = {
 
 export default function Home() {
   const navigate = useNavigate();
-
+  const [devices, setDevices] = useState([]);
+  const [deviceError, setDeviceError] = useState("");
   const [dashboards, setDashboards] = useState([]);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
@@ -37,6 +39,15 @@ export default function Home() {
       })
       .finally(() => {
         setLoading(false);
+      });
+  }, []);
+  useEffect(() => {
+    getDevices()
+      .then((data) => {
+        setDevices(data);
+      })
+      .catch((err) => {
+        setDeviceError(err.message);
       });
   }, []);
 
@@ -131,6 +142,15 @@ export default function Home() {
             </div>
           )}
         </section>
+        <div>
+          <DeviceList devices={devices} />
+
+          {deviceError && (
+            <p className="device-error" role="alert">
+              Unable to load saved devices.
+            </p>
+          )}
+        </div>
       </div>
     </div>
   );

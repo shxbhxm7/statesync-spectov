@@ -704,3 +704,81 @@ a {
     grid-template-columns: 1fr;
   }
 }
+
+/* Devices section */
+
+.devices-section {
+  min-width: 0;
+}
+
+.device-list {
+  padding: 4px 18px;
+
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.device-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+
+  min-height: 54px;
+  padding: 16px 0;
+}
+
+.device-row:not(:last-child) {
+  border-bottom: 1px solid var(--border);
+}
+
+.device-name {
+  min-width: 0;
+
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+
+  overflow-wrap: anywhere;
+}
+
+.current-device-label {
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.device-status {
+  flex-shrink: 0;
+
+  color: var(--muted);
+  font-size: 12px;
+  text-align: right;
+}
+
+.device-current {
+  color: var(--success);
+  font-weight: 600;
+}
+
+.device-error {
+  color: #b91c1c;
+  font-size: 12px;
+  margin-top: 10px;
+}
+
+@media (max-width: 600px) {
+  .device-list {
+    padding: 4px 14px;
+  }
+
+  .device-name {
+    font-size: 13px;
+  }
+
+  .device-status {
+    font-size: 11px;
+  }
+}
