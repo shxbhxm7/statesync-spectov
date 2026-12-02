@@ -1,3 +1,4 @@
+import { createId } from "../utils/createId.js";
 const DEVICE_ID_KEY = "statesync_device_id";
 const DEVICE_NAME_KEY = "statesync_device_name";
 
@@ -5,7 +6,7 @@ export function getDeviceId() {
   let deviceId = localStorage.getItem(DEVICE_ID_KEY);
 
   if (!deviceId) {
-    deviceId = crypto.randomUUID();
+    deviceId = createId();
 
     localStorage.setItem(DEVICE_ID_KEY, deviceId);
   }
