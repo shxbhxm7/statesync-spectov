@@ -1125,3 +1125,68 @@ button.back-link {
     justify-content: space-between;
   }
 }
+
+/* Local-first persistence states */
+
+.capture-local-saving {
+  --capture-color: #1d4ed8;
+  --capture-background: #eff6ff;
+}
+
+.capture-offline {
+  --capture-color: #92400e;
+  --capture-background: #fffbeb;
+}
+
+.capture-local-error {
+  --capture-color: #b91c1c;
+  --capture-background: #fef2f2;
+}
+
+/* Local session resume */
+
+.resume-empty {
+  padding: 24px;
+  margin-bottom: 28px;
+  background: var(--surface);
+  border: 1px dashed var(--border);
+  border-radius: 12px;
+}
+
+.resume-empty h2 {
+  margin: 0 0 8px;
+  font-size: 20px;
+  color: var(--text);
+}
+
+.resume-empty p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.connection-offline {
+  color: #92400e;
+  background: #fffbeb;
+}
+
+.connection-offline .status-dot {
+  background: #d97706;
+}
+
+.resume-title {
+  overflow-wrap: anywhere;
+}
+
+.captured-row dd {
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.snapshot-details {
+  max-height: 280px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
