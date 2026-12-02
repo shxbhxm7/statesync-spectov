@@ -1,5 +1,5 @@
 import { useEffect, useReducer, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useNavigate } from "react-router-dom";
 
 import {
   initialState,
@@ -9,70 +9,146 @@ import {
 
 import { getDashboard, updateDashboard } from "../api.js";
 
+import { useStateCapture } from "../hooks/useStateCapture.js";
+import { useScrollCapture } from "../hooks/useScrollCapture.js";
+
+import CaptureStatus from "../components/CaptureStatus.jsx";
 import StepBar from "../components/StepBar.jsx";
+
+import { WORKFLOW_STEPS } from "@statesync/shared/snapshotSchema.js";
+
+const WIDGET_TYPES = [
+  { type: "bar", title: "Bar chart" },
+  { type: "line", title: "Line chart" },
+  { type: "kpi", title: "KPI card" },
+];
+
+const LAST_STEP = WORKFLOW_STEPS.length - 1;
 
 export default function Editor() {
   const { id } = useParams();
+  const navigate = useNavigate();
+  const dashboardId = Number(id);
 
   const [state, dispatch] = useReducer(stateReducer, initialState);
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+
+  const dashboardLoaded = !loading && state.dashboardId === dashboardId;
+
+  const capture = useStateCapture(state, dashboardLoaded);
+
+  useScrollCapture(dispatch, dashboardLoaded);
+
+  const isBusy = saving || leaving;
+
+  const canSave =
+    !isBusy && state.unsavedChanges > 0 && Boolean(state.title.trim());
 
   // Load dashboard from PostgreSQL
   useEffect(() => {
     let cancelled = false;
 
-    setLoading(true);
-    setError("");
-    setMessage("");
+    async function loadDashboard() {
+      setLoading(true);
+      setError("");
+      setMessage("");
 
-    getDashboard(id)
-      .then((dashboard) => {
+      try {
+        const dashboard = await getDashboard(id);
+
         if (!cancelled) {
           dispatch({
             type: "LOAD_DASHBOARD",
             payload: dashboard,
           });
         }
-      })
-      .catch((err) => {
+      } catch (err) {
         if (!cancelled) {
           setError(err.message);
         }
-      })
-      .finally(() => {
+      } finally {
         if (!cancelled) {
           setLoading(false);
         }
-      });
+      }
+    }
+
+    loadDashboard();
 
     return () => {
       cancelled = true;
     };
   }, [id]);
 
-  function handleAddWidget(type, title) {
-    dispatch({
-      type: "ADD_WIDGET",
-      payload: createWidget(type, title),
-    });
-
+  // Centralized editor state updates
+  function updateEditor(type, payload) {
+    dispatch({ type, payload });
     setMessage("");
+  }
+
+  function handleAddWidget(type, title) {
+    updateEditor("ADD_WIDGET", createWidget(type, title));
   }
 
   function handleRemoveWidget(widgetId) {
-    dispatch({
-      type: "REMOVE_WIDGET",
-      payload: widgetId,
-    });
-
-    setMessage("");
+    updateEditor("REMOVE_WIDGET", widgetId);
   }
 
+  function handleSelectWidget(widgetId) {
+    dispatch({
+      type: "SELECT_WIDGET",
+      payload: widgetId,
+    });
+  }
+
+  function handleStepChange(direction) {
+    dispatch({
+      type: "SET_STEP",
+      payload: state.step + direction,
+    });
+  }
+
+  // Retry failed working-state capture
+  async function handleRetryCapture() {
+    try {
+      await capture.flush();
+    } catch {
+      // The capture controller reports the error.
+    }
+  }
+
+  // Flush pending working state before navigation
+  async function handleBackToHome() {
+    if (isBusy) return;
+
+    setLeaving(true);
+
+    try {
+      await capture.flush();
+      navigate("/");
+    } catch {
+      const leave = window.confirm(
+        "Your working state could not be synchronized. " +
+          "Leaving now may lose unsaved changes. Leave anyway?",
+      );
+
+      if (leave) {
+        navigate("/");
+      }
+    } finally {
+      setLeaving(false);
+    }
+  }
+
+  // Explicit dashboard save
   async function handleSave() {
+    if (!canSave) return;
+
     setSaving(true);
     setError("");
     setMessage("");
@@ -99,14 +175,17 @@ export default function Editor() {
     }
   }
 
+  // Loading state
   if (loading) {
     return <div className="empty-state">Loading dashboard...</div>;
   }
 
-  if (state.dashboardId !== Number(id)) {
+  // Dashboard not found
+  if (!dashboardLoaded) {
     return (
-      <div className="error-message">
+      <div className="error-message" role="alert">
         {error || "Dashboard not found."}
+
         <p>
           <Link to="/">Return to home</Link>
         </p>
@@ -116,10 +195,16 @@ export default function Editor() {
 
   return (
     <div className="editor-page">
-      <Link to="/" className="back-link">
-        ← Back to home
-      </Link>
+      <button
+        type="button"
+        className="back-link"
+        onClick={handleBackToHome}
+        disabled={isBusy}
+      >
+        {leaving ? "Capturing state..." : "← Back to home"}
+      </button>
 
+      {/* Editor header */}
       <header className="editor-header">
         <div className="editor-heading">
           <input
@@ -127,14 +212,8 @@ export default function Editor() {
             aria-label="Dashboard title"
             value={state.title}
             maxLength={120}
-            disabled={saving}
-            onChange={(event) => {
-              dispatch({
-                type: "SET_TITLE",
-                payload: event.target.value,
-              });
-              setMessage("");
-            }}
+            disabled={isBusy}
+            onChange={(event) => updateEditor("SET_TITLE", event.target.value)}
           />
 
           <p className="editor-meta">
@@ -146,15 +225,25 @@ export default function Editor() {
           </p>
         </div>
 
-        <button
-          className="primary-button"
-          onClick={handleSave}
-          disabled={saving || state.unsavedChanges === 0 || !state.title.trim()}
-        >
-          {saving ? "Saving..." : "Save dashboard"}
-        </button>
+        <div className="editor-header-actions">
+          <CaptureStatus
+            status={capture.status}
+            error={capture.error}
+            onRetry={handleRetryCapture}
+          />
+
+          <button
+            type="button"
+            className="primary-button"
+            onClick={handleSave}
+            disabled={!canSave}
+          >
+            {saving ? "Saving..." : "Save dashboard"}
+          </button>
+        </div>
       </header>
 
+      {/* Feedback messages */}
       {error && (
         <div className="error-message" role="alert">
           {error}
@@ -167,32 +256,25 @@ export default function Editor() {
         </div>
       )}
 
+      {/* Workflow navigation */}
       <div className="editor-workflow">
         <StepBar currentStep={state.step} />
 
         <div className="workflow-actions">
           <button
+            type="button"
             className="secondary-button"
-            disabled={state.step === 0 || saving}
-            onClick={() =>
-              dispatch({
-                type: "SET_STEP",
-                payload: state.step - 1,
-              })
-            }
+            disabled={state.step === 0 || isBusy}
+            onClick={() => handleStepChange(-1)}
           >
             Previous
           </button>
 
           <button
+            type="button"
             className="secondary-button"
-            disabled={state.step === 3 || saving}
-            onClick={() =>
-              dispatch({
-                type: "SET_STEP",
-                payload: state.step + 1,
-              })
-            }
+            disabled={state.step === LAST_STEP || isBusy}
+            onClick={() => handleStepChange(1)}
           >
             Next
           </button>
@@ -200,33 +282,25 @@ export default function Editor() {
       </div>
 
       <div className="editor-layout">
+        {/* Widget toolbar */}
         <aside className="widget-toolbar">
           <h3>Add widgets</h3>
 
-          <button
-            disabled={saving}
-            onClick={() => handleAddWidget("bar", "Bar chart")}
-          >
-            + Bar chart
-          </button>
-
-          <button
-            disabled={saving}
-            onClick={() => handleAddWidget("line", "Line chart")}
-          >
-            + Line chart
-          </button>
-
-          <button
-            disabled={saving}
-            onClick={() => handleAddWidget("kpi", "KPI card")}
-          >
-            + KPI card
-          </button>
+          {WIDGET_TYPES.map(({ type, title }) => (
+            <button
+              key={type}
+              type="button"
+              disabled={isBusy}
+              onClick={() => handleAddWidget(type, title)}
+            >
+              + {title}
+            </button>
+          ))}
 
           <p className="widget-count">{state.widgets.length} widgets</p>
         </aside>
 
+        {/* Dashboard canvas */}
         <section className="editor-canvas">
           <h2>Dashboard canvas</h2>
 
@@ -236,43 +310,44 @@ export default function Editor() {
             </div>
           ) : (
             <div className="editor-widget-grid">
-              {state.widgets.map((widget) => (
-                <article
-                  key={widget.id}
-                  className={`editor-widget ${
-                    state.selectedWidgetId === widget.id
-                      ? "widget-selected"
-                      : ""
-                  }`}
-                >
-                  <div className="widget-header">
-                    <h3>{widget.title || widget.type}</h3>
+              {state.widgets.map((widget) => {
+                const isSelected = state.selectedWidgetId === widget.id;
+
+                const widgetTitle = widget.title || widget.type;
+
+                return (
+                  <article
+                    key={widget.id}
+                    className={`editor-widget ${
+                      isSelected ? "widget-selected" : ""
+                    }`}
+                  >
+                    <div className="widget-header">
+                      <h3>{widgetTitle}</h3>
+
+                      <button
+                        type="button"
+                        className="remove-widget"
+                        aria-label={`Remove ${widgetTitle}`}
+                        disabled={isBusy}
+                        onClick={() => handleRemoveWidget(widget.id)}
+                      >
+                        ×
+                      </button>
+                    </div>
 
                     <button
-                      className="remove-widget"
-                      aria-label={`Remove ${widget.title || widget.type}`}
-                      disabled={saving}
-                      onClick={() => handleRemoveWidget(widget.id)}
+                      type="button"
+                      className="widget-preview"
+                      disabled={isBusy}
+                      aria-pressed={isSelected}
+                      onClick={() => handleSelectWidget(widget.id)}
                     >
-                      ×
+                      {widget.type.toUpperCase()} WIDGET
                     </button>
-                  </div>
-
-                  <button
-                    className="widget-preview"
-                    disabled={saving}
-                    aria-pressed={state.selectedWidgetId === widget.id}
-                    onClick={() =>
-                      dispatch({
-                        type: "SELECT_WIDGET",
-                        payload: widget.id,
-                      })
-                    }
-                  >
-                    {widget.type.toUpperCase()} WIDGET
-                  </button>
-                </article>
-              ))}
+                  </article>
+                );
+              })}
             </div>
           )}
         </section>
