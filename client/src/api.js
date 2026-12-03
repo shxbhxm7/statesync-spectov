@@ -1,54 +1,62 @@
-async function request(path, options = {}) {
-  const response = await fetch(`/api${path}`, {
+import { request } from "./utils/httpClient.js";
+
+function sendJson(path, method, data, options = {}) {
+  return request(path, {
     ...options,
-    headers: {
-      "Content-Type": "application/json",
-      ...options.headers,
-    },
-  });
-
-  const data = await response.json();
-
-  if (!response.ok) {
-    throw new Error(data.error || "Request failed");
-  }
-
-  return data;
-}
-
-export function getDashboards() {
-  return request("/dashboards");
-}
-
-export function getDashboard(id) {
-  return request(`/dashboards/${id}`);
-}
-
-export function createDashboard(title) {
-  return request("/dashboards", {
-    method: "POST",
-    body: JSON.stringify({ title }),
-  });
-}
-
-export function updateDashboard(id, data) {
-  return request(`/dashboards/${id}`, {
-    method: "PUT",
+    method,
     body: JSON.stringify(data),
   });
 }
 
-export function saveState(data) {
-  return request("/state", {
-    method: "PUT",
-    body: JSON.stringify(data),
-  });
+// Dashboard API
+
+export function getDashboards(options) {
+  return request("/dashboards", options);
 }
 
-export function getLatestState() {
-  return request("/state/latest");
+export function getDashboard(id, options) {
+  return request(`/dashboards/${id}`, options);
 }
 
-export function getDevices() {
-  return request("/devices");
+export function createDashboard(title, options) {
+  return sendJson(
+    "/dashboards",
+    "POST",
+    { title },
+    options,
+  );
+}
+
+export function updateDashboard(id, data, options) {
+  return sendJson(
+    `/dashboards/${id}`,
+    "PUT",
+    data,
+    options,
+  );
+}
+
+// Working-state API
+
+export function saveState(data, options) {
+  return sendJson(
+    "/state",
+    "PUT",
+    data,
+    options,
+  );
+}
+
+export function getLatestState(options) {
+  return request("/state/latest", options);
+}
+
+export function getStateSessions(options) {
+  return request("/state/sessions", options);
+}
+
+// Device API
+
+export function getDevices(options) {
+  return request("/devices", options);
 }
