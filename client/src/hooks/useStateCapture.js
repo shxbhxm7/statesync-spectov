@@ -1,13 +1,17 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 
-import { saveState } from "../api.js";
-
-import { createSnapshot, toStateRequest } from "../state/snapshot.js";
+import { createSnapshot } from "../state/snapshot.js";
 
 import { createCaptureController } from "../state/stateCapture.js";
 
+import {
+  persistLocally,
+  synchronizeSnapshot,
+} from "../services/snapshotService.js";
+
 export function useStateCapture(state, enabled) {
   const controllerRef = useRef(null);
+  const localWriteRef = useRef(Promise.resolve());
 
   const [status, setStatus] = useState("idle");
   const [error, setError] = useState("");
@@ -15,29 +19,61 @@ export function useStateCapture(state, enabled) {
   useEffect(() => {
     let active = true;
 
+    function reportStatus(nextStatus, cause) {
+      if (!active) return;
+
+      setStatus(nextStatus);
+      setError(cause?.message ?? "");
+    }
+
     const controller = createCaptureController({
-      persist: (snapshot) => saveState(toStateRequest(snapshot)),
+      persist: synchronizeSnapshot,
 
       onStatus: (nextStatus, cause) => {
-        if (!active) return;
+        if (nextStatus === "error" && !navigator.onLine) {
+          reportStatus("offline");
+          return;
+        }
 
-        setStatus(nextStatus);
-        setError(cause?.message ?? "");
+        reportStatus(nextStatus, cause);
       },
     });
 
     controllerRef.current = controller;
 
-    function handleVisibilityChange() {
-      if (document.visibilityState === "hidden") {
-        void controller.flush().catch(() => {});
+    async function flushPending() {
+      try {
+        await localWriteRef.current;
+        await controller.flush();
+      } catch {
+        // Persistence errors are reported by the capture flow.
       }
     }
+
+    function handleOnline() {
+      void flushPending();
+    }
+
+    function handleOffline() {
+      reportStatus("offline");
+    }
+
+    function handleVisibilityChange() {
+      if (document.visibilityState === "hidden") {
+        void flushPending();
+      }
+    }
+
+    window.addEventListener("online", handleOnline);
+    window.addEventListener("offline", handleOffline);
 
     document.addEventListener("visibilitychange", handleVisibilityChange);
 
     return () => {
       active = false;
+
+      window.removeEventListener("online", handleOnline);
+      window.removeEventListener("offline", handleOffline);
 
       document.removeEventListener("visibilitychange", handleVisibilityChange);
 
@@ -52,17 +88,48 @@ export function useStateCapture(state, enabled) {
   useEffect(() => {
     if (!enabled || !state.dashboardId) return;
 
-    try {
-      const snapshot = createSnapshot(state);
+    const controller = controllerRef.current;
 
-      controllerRef.current?.schedule(snapshot);
-    } catch (cause) {
-      setStatus("error");
-      setError(cause.message);
-    }
+    const write = localWriteRef.current
+      .catch(() => {})
+      .then(async () => {
+        const snapshot = createSnapshot(state);
+
+        if (controllerRef.current === controller) {
+          setStatus("local-saving");
+          setError("");
+        }
+
+        await persistLocally(snapshot);
+
+        if (controllerRef.current !== controller) {
+          return;
+        }
+
+        controller?.schedule(snapshot);
+
+        if (!navigator.onLine) {
+          setStatus("offline");
+        }
+      });
+
+    localWriteRef.current = write;
+
+    void write.catch((cause) => {
+      if (controllerRef.current === controller) {
+        setStatus("local-error");
+        setError(cause.message);
+      }
+    });
   }, [state, enabled]);
 
   const flush = useCallback(async () => {
+    await localWriteRef.current;
+
+    if (!navigator.onLine) {
+      return;
+    }
+
     await controllerRef.current?.flush();
   }, []);
 
