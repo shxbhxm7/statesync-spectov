@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useState } from "react";
+import { useEffect, useReducer, useState, useRef } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
 
 import {
@@ -7,7 +7,9 @@ import {
   createWidget,
 } from "../state/StateEngine.js";
 
-import { getDashboard, updateDashboard } from "../api.js";
+import { updateDashboard } from "../api.js";
+
+import { loadEditorSession } from "../services/sessionService.js";
 
 import { useStateCapture } from "../hooks/useStateCapture.js";
 import { useScrollCapture } from "../hooks/useScrollCapture.js";
@@ -31,7 +33,7 @@ export default function Editor() {
   const dashboardId = Number(id);
 
   const [state, dispatch] = useReducer(stateReducer, initialState);
-
+  const restoredDashboardRef = useRef(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [leaving, setLeaving] = useState(false);
@@ -59,16 +61,14 @@ export default function Editor() {
       setMessage("");
 
       try {
-        const dashboard = await getDashboard(id);
+        const action = await loadEditorSession(dashboardId);
 
         if (!cancelled) {
-          dispatch({
-            type: "LOAD_DASHBOARD",
-            payload: dashboard,
-          });
+          dispatch(action);
         }
       } catch (err) {
         if (!cancelled) {
+          dispatch({ type: "RESET_STATE" });
           setError(err.message);
         }
       } finally {
@@ -78,12 +78,34 @@ export default function Editor() {
       }
     }
 
-    loadDashboard();
+    void loadDashboard();
 
     return () => {
       cancelled = true;
     };
-  }, [id]);
+  }, [dashboardId]);
+
+  useEffect(() => {
+    if (!dashboardLoaded) {
+      restoredDashboardRef.current = null;
+      return;
+    }
+
+    if (restoredDashboardRef.current === dashboardId) {
+      return;
+    }
+
+    const frame = requestAnimationFrame(() => {
+      window.scrollTo({
+        top: state.scrollPosition,
+        behavior: "instant",
+      });
+
+      restoredDashboardRef.current = dashboardId;
+    });
+
+    return () => cancelAnimationFrame(frame);
+  }, [dashboardLoaded, dashboardId, state.scrollPosition]);
 
   // Centralized editor state updates
   function updateEditor(type, payload) {
@@ -133,8 +155,8 @@ export default function Editor() {
       navigate("/");
     } catch {
       const leave = window.confirm(
-        "Your working state could not be synchronized. " +
-          "Leaving now may lose unsaved changes. Leave anyway?",
+        "State persistence could not be confirmed. " +
+          "Leaving now may lose recent changes. Leave anyway?",
       );
 
       if (leave) {
