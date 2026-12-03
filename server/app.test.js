@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { describe, it, expect, beforeAll, beforeEach, afterAll } from "vitest";
 
 import { readFileSync } from "node:fs";
@@ -226,6 +227,56 @@ describe("Dashboard version control", () => {
   });
 });
 
+// Reusable snapshot request helper
+function saveSnapshot(dashboardId, state, deviceId = "laptop") {
+  return request(app).put("/api/state").send({
+    deviceId,
+    dashboardId,
+    state,
+  });
+}
+
+// Reusable versioned snapshot fixture
+function makeVersionedState(dashboardId) {
+  return {
+    schemaVersion: 1,
+    snapshotId: "550e8400-e29b-41d4-a716-446655440000",
+    deviceName: "Laptop A",
+    capturedAt: new Date().toISOString(),
+
+    navigation: {
+      route: `/editor/${dashboardId}`,
+    },
+
+    workflow: {
+      step: 2,
+    },
+
+    document: {
+      title: "Unsaved Sales Dashboard",
+      widgets: [
+        {
+          id: "w1",
+          type: "bar",
+          title: "Revenue",
+        },
+      ],
+      baseVersion: 1,
+      unsavedChanges: 2,
+    },
+
+    ui: {
+      selectedWidgetId: "w1",
+      scrollPosition: 350,
+    },
+
+    temporary: {
+      calculations: {},
+      unfinishedActions: {},
+    },
+  };
+}
+
 // State persistence tests
 describe("State persistence", () => {
   const state = {
@@ -241,18 +292,16 @@ describe("State persistence", () => {
     expect(res.body).toBeNull();
   });
 
-  it("saves and restores application state", async () => {
+  it("saves and retrieves application state", async () => {
     const dashboard = await makeDashboard();
 
-    const saved = await request(app).put("/api/state").send({
-      deviceId: "laptop",
-      dashboardId: dashboard.id,
-      state,
-    });
+    const saved = await saveSnapshot(dashboard.id, state);
 
     expect(saved.status).toBe(200);
 
     const latest = await request(app).get("/api/state/latest");
+
+    expect(latest.status).toBe(200);
 
     expect(latest.body).toMatchObject({
       device_id: "laptop",
@@ -261,59 +310,114 @@ describe("State persistence", () => {
     });
   });
 
-  it("maintains one snapshot per device", async () => {
+  it("maintains one snapshot per device and dashboard", async () => {
     const dashboard = await makeDashboard();
 
-    await request(app).put("/api/state").send({
-      deviceId: "laptop",
-      dashboardId: dashboard.id,
-      state,
-    });
+    const first = await saveSnapshot(dashboard.id, state);
 
-    await request(app)
-      .put("/api/state")
-      .send({
-        deviceId: "laptop",
-        dashboardId: dashboard.id,
-        state: { step: 3 },
-      });
+    const updated = await saveSnapshot(dashboard.id, { step: 3 });
 
-    await request(app)
-      .put("/api/state")
-      .send({
-        deviceId: "tablet",
-        dashboardId: dashboard.id,
-        state: { step: 0 },
-      });
+    const tablet = await saveSnapshot(dashboard.id, { step: 0 }, "tablet");
 
-    const count = await db.query(
+    expect(first.status).toBe(200);
+    expect(updated.status).toBe(200);
+    expect(tablet.status).toBe(200);
+
+    const { rows } = await db.query(
       "SELECT COUNT(*)::int AS n FROM state_snapshots",
     );
 
-    expect(count.rows[0].n).toBe(2);
+    expect(rows[0].n).toBe(2);
 
     const laptop = await db.query(
-      "SELECT state FROM state_snapshots WHERE device_id = $1",
+      `SELECT state
+       FROM state_snapshots
+       WHERE device_id = $1 AND dashboard_id = $2`,
+      ["laptop", dashboard.id],
+    );
+
+    expect(laptop.rows[0].state).toEqual({
+      step: 3,
+    });
+  });
+
+  it("preserves multiple dashboard sessions on one device", async () => {
+    const first = await makeDashboard("Sales");
+    const second = await makeDashboard("Website Traffic");
+
+    const firstSnapshot = await saveSnapshot(first.id, { step: 1 });
+
+    const secondSnapshot = await saveSnapshot(second.id, { step: 2 });
+
+    expect(firstSnapshot.status).toBe(200);
+    expect(secondSnapshot.status).toBe(200);
+
+    const { rows } = await db.query(
+      `SELECT dashboard_id, state
+       FROM state_snapshots
+       WHERE device_id = $1
+       ORDER BY dashboard_id`,
       ["laptop"],
     );
 
-    expect(laptop.rows[0].state).toEqual({ step: 3 });
+    expect(rows).toHaveLength(2);
+
+    expect(rows).toEqual([
+      {
+        dashboard_id: first.id,
+        state: { step: 1 },
+      },
+      {
+        dashboard_id: second.id,
+        state: { step: 2 },
+      },
+    ]);
   });
 
-  it("accepts a null dashboard ID", async () => {
-    const res = await request(app).put("/api/state").send({
-      deviceId: "laptop",
-      dashboardId: null,
-      state,
-    });
+  it("updates one session without modifying another", async () => {
+    const first = await makeDashboard("Sales");
+    const second = await makeDashboard("Traffic");
 
-    expect(res.status).toBe(200);
+    expect((await saveSnapshot(first.id, { step: 1 })).status).toBe(200);
+
+    expect((await saveSnapshot(second.id, { step: 2 })).status).toBe(200);
+
+    expect((await saveSnapshot(first.id, { step: 3 })).status).toBe(200);
+
+    const { rows } = await db.query(
+      `SELECT dashboard_id, state
+       FROM state_snapshots
+       WHERE device_id = $1
+       ORDER BY dashboard_id`,
+      ["laptop"],
+    );
+
+    expect(rows).toEqual([
+      {
+        dashboard_id: first.id,
+        state: { step: 3 },
+      },
+      {
+        dashboard_id: second.id,
+        state: { step: 2 },
+      },
+    ]);
   });
+
+  it.each([null, undefined, 0, -1, 1.5, "one", "1"])(
+    "rejects invalid dashboard ID %j",
+    async (dashboardId) => {
+      const res = await saveSnapshot(dashboardId, state);
+
+      expect(res.status).toBe(400);
+    },
+  );
 
   it.each([
     { state },
     { deviceId: "x" },
-    { deviceId: "x", state, dashboardId: "one" },
+    { deviceId: "", state, dashboardId: 1 },
+    { deviceId: "x", state: null, dashboardId: 1 },
   ])("rejects invalid snapshot body %j", async (body) => {
     const res = await request(app).put("/api/state").send(body);
 
@@ -321,30 +425,170 @@ describe("State persistence", () => {
   });
 
   it("rejects a nonexistent dashboard reference", async () => {
-    const res = await request(app).put("/api/state").send({
-      deviceId: "laptop",
-      dashboardId: 999,
-      state,
-    });
+    const res = await saveSnapshot(999, state);
 
     expect(res.status).toBe(400);
   });
+
+  it("accepts a valid versioned snapshot", async () => {
+    const dashboard = await makeDashboard();
+
+    const snapshot = makeVersionedState(dashboard.id);
+
+    const res = await saveSnapshot(dashboard.id, snapshot);
+
+    expect(res.status).toBe(200);
+
+    expect(res.body).toMatchObject({
+      device_id: "laptop",
+      dashboard_id: dashboard.id,
+      state: snapshot,
+    });
+  });
+
+  it.each([
+    [
+      "unsupported schema version",
+      (snapshot) => {
+        snapshot.schemaVersion = 999;
+      },
+    ],
+    [
+      "invalid snapshot identity",
+      (snapshot) => {
+        snapshot.snapshotId = "invalid-id";
+      },
+    ],
+    [
+      "invalid workflow stage",
+      (snapshot) => {
+        snapshot.workflow.step = 10;
+      },
+    ],
+    [
+      "negative scroll position",
+      (snapshot) => {
+        snapshot.ui.scrollPosition = -100;
+      },
+    ],
+    [
+      "nonexistent selected widget",
+      (snapshot) => {
+        snapshot.ui.selectedWidgetId = "missing-widget";
+      },
+    ],
+    [
+      "mismatched navigation route",
+      (snapshot) => {
+        snapshot.navigation.route = "/editor/999";
+      },
+    ],
+    [
+      "invalid base version",
+      (snapshot) => {
+        snapshot.document.baseVersion = 0;
+      },
+    ],
+    [
+      "negative unsaved changes",
+      (snapshot) => {
+        snapshot.document.unsavedChanges = -1;
+      },
+    ],
+  ])("rejects versioned snapshot with %s", async (_, mutate) => {
+    const dashboard = await makeDashboard();
+
+    const snapshot = makeVersionedState(dashboard.id);
+
+    mutate(snapshot);
+
+    const res = await saveSnapshot(dashboard.id, snapshot);
+
+    expect(res.status).toBe(400);
+
+    expect(res.body.error).toBe("Invalid state snapshot");
+  });
+
+  it("preserves captured work without modifying saved dashboard", async () => {
+    const dashboard = await makeDashboard("Original Sales");
+
+    const snapshot = makeVersionedState(dashboard.id);
+
+    const captured = await saveSnapshot(dashboard.id, snapshot);
+
+    expect(captured.status).toBe(200);
+
+    const saved = await request(app).get(`/api/dashboards/${dashboard.id}`);
+
+    expect(saved.status).toBe(200);
+
+    expect(saved.body).toMatchObject({
+      title: "Original Sales",
+      widgets: [],
+      version: 1,
+    });
+
+    const latest = await request(app).get("/api/state/latest");
+
+    expect(latest.body.state.document).toEqual(snapshot.document);
+  });
 });
 
+// Dashboard session API tests
+describe("Session API", () => {
+  it("returns an empty array when no sessions exist", async () => {
+    const res = await request(app).get("/api/state/sessions");
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual([]);
+  });
+
+  it("returns all dashboard sessions", async () => {
+    const first = await makeDashboard("Sales");
+    const second = await makeDashboard("Traffic");
+
+    expect((await saveSnapshot(first.id, { step: 1 })).status).toBe(200);
+
+    expect((await saveSnapshot(second.id, { step: 2 })).status).toBe(200);
+
+    const res = await request(app).get("/api/state/sessions");
+
+    expect(res.status).toBe(200);
+    expect(res.body).toHaveLength(2);
+
+    expect(res.body).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          device_id: "laptop",
+          dashboard_id: first.id,
+          saved_title: "Sales",
+          dashboard_version: 1,
+          state: { step: 1 },
+        }),
+
+        expect.objectContaining({
+          device_id: "laptop",
+          dashboard_id: second.id,
+          saved_title: "Traffic",
+          dashboard_version: 1,
+          state: { step: 2 },
+        }),
+      ]),
+    );
+  });
+});
+
+// Device API tests
 describe("Device API", () => {
   it("returns devices with saved snapshots", async () => {
     const dashboard = await makeDashboard();
 
-    await request(app)
-      .put("/api/state")
-      .send({
-        deviceId: "laptop",
-        dashboardId: dashboard.id,
-        state: {
-          deviceName: "Laptop A",
-          step: 2,
-        },
-      });
+    const saved = await saveSnapshot(dashboard.id, {
+      deviceName: "Laptop A",
+      step: 2,
+    });
+
+    expect(saved.status).toBe(200);
 
     const res = await request(app).get("/api/devices");
 
@@ -363,5 +607,388 @@ describe("Device API", () => {
 
     expect(res.status).toBe(200);
     expect(res.body).toEqual([]);
+  });
+
+  it("does not duplicate devices with multiple sessions", async () => {
+    const first = await makeDashboard("Sales");
+    const second = await makeDashboard("Traffic");
+
+    const state = {
+      deviceName: "Laptop A",
+      step: 2,
+    };
+
+    expect((await saveSnapshot(first.id, state)).status).toBe(200);
+
+    expect((await saveSnapshot(second.id, state)).status).toBe(200);
+
+    const res = await request(app).get("/api/devices");
+
+    expect(res.status).toBe(200);
+    expect(res.body).toHaveLength(1);
+
+    expect(res.body[0]).toMatchObject({
+      device_id: "laptop",
+      device_name: "Laptop A",
+    });
+  });
+
+  it("returns separate entries for different devices", async () => {
+    const dashboard = await makeDashboard();
+
+    expect(
+      (
+        await saveSnapshot(
+          dashboard.id,
+          { deviceName: "Laptop A", step: 2 },
+          "laptop",
+        )
+      ).status,
+    ).toBe(200);
+
+    expect(
+      (
+        await saveSnapshot(
+          dashboard.id,
+          { deviceName: "Tablet B", step: 1 },
+          "tablet",
+        )
+      ).status,
+    ).toBe(200);
+
+    const res = await request(app).get("/api/devices");
+
+    expect(res.status).toBe(200);
+    expect(res.body).toHaveLength(2);
+
+    expect(res.body.map((device) => device.device_id)).toEqual(
+      expect.arrayContaining(["laptop", "tablet"]),
+    );
+  });
+});
+
+// Snapshot revision protection tests
+describe("Snapshot revision protection", () => {
+  function makeRequest(dashboardId, revision, overrides = {}) {
+    return {
+      deviceId: "revision-test-device",
+      dashboardId,
+      revision,
+      state: {
+        ...makeVersionedState(dashboardId),
+        snapshotId: randomUUID(),
+      },
+      ...overrides,
+    };
+  }
+
+  function submitSnapshot(body) {
+    return request(app).put("/api/state").send(body);
+  }
+
+  async function getLatestSnapshot() {
+    const res = await request(app).get("/api/state/latest");
+
+    expect(res.status).toBe(200);
+
+    return res.body;
+  }
+
+  // Revision ordering
+
+  it("inserts a snapshot with its revision", async () => {
+    const dashboard = await makeDashboard();
+    const body = makeRequest(dashboard.id, 1);
+
+    const res = await submitSnapshot(body);
+
+    expect(res.status).toBe(200);
+    expect(res.body.revision).toBe(1);
+    expect(res.body.state).toEqual(body.state);
+  });
+
+  it("accepts a newer revision", async () => {
+    const dashboard = await makeDashboard();
+
+    const first = makeRequest(dashboard.id, 1);
+    const second = makeRequest(dashboard.id, 2);
+
+    expect((await submitSnapshot(first)).status).toBe(200);
+
+    const res = await submitSnapshot(second);
+
+    expect(res.status).toBe(200);
+    expect(res.body.revision).toBe(2);
+    expect(res.body.state).toEqual(second.state);
+  });
+
+  it("rejects stale revisions without overwriting newer state", async () => {
+    const dashboard = await makeDashboard();
+
+    const newer = makeRequest(dashboard.id, 12);
+    const older = makeRequest(dashboard.id, 11);
+
+    const saved = await submitSnapshot(newer);
+
+    expect(saved.status).toBe(200);
+
+    const rejected = await submitSnapshot(older);
+
+    expect(rejected.status).toBe(409);
+
+    expect(rejected.body).toMatchObject({
+      code: "SNAPSHOT_REVISION_CONFLICT",
+      incomingRevision: 11,
+      currentRevision: 12,
+      currentSnapshotId: newer.state.snapshotId,
+    });
+
+    const latest = await getLatestSnapshot();
+
+    expect(latest.revision).toBe(12);
+    expect(latest.state).toEqual(newer.state);
+    expect(latest.updated_at).toBe(saved.body.updated_at);
+  });
+
+  // Idempotency
+
+  it("accepts an identical retry without rewriting the snapshot", async () => {
+    const dashboard = await makeDashboard();
+    const body = makeRequest(dashboard.id, 5);
+
+    const first = await submitSnapshot(body);
+
+    expect(first.status).toBe(200);
+
+    const retry = await submitSnapshot(body);
+
+    expect(retry.status).toBe(200);
+    expect(retry.body).toEqual(first.body);
+  });
+
+  it("rejects different snapshots using the same revision", async () => {
+    const dashboard = await makeDashboard();
+
+    const first = makeRequest(dashboard.id, 5);
+    const second = makeRequest(dashboard.id, 5);
+
+    expect((await submitSnapshot(first)).status).toBe(200);
+
+    const res = await submitSnapshot(second);
+
+    expect(res.status).toBe(409);
+
+    const latest = await getLatestSnapshot();
+
+    expect(latest.state).toEqual(first.state);
+  });
+
+  it("rejects a modified payload using the same snapshot ID", async () => {
+    const dashboard = await makeDashboard();
+    const body = makeRequest(dashboard.id, 5);
+
+    expect((await submitSnapshot(body)).status).toBe(200);
+
+    const modified = {
+      ...body,
+      state: {
+        ...body.state,
+        ui: {
+          ...body.state.ui,
+          scrollPosition: 999,
+        },
+      },
+    };
+
+    const res = await submitSnapshot(modified);
+
+    expect(res.status).toBe(409);
+
+    const latest = await getLatestSnapshot();
+
+    expect(latest.state).toEqual(body.state);
+  });
+
+  // Input validation
+
+  it.each([0, -1, 1.5, "2", null, true, 2_147_483_648])(
+    "rejects invalid revision %j",
+    async (revision) => {
+      const dashboard = await makeDashboard();
+
+      const res = await submitSnapshot(makeRequest(dashboard.id, revision));
+
+      expect(res.status).toBe(400);
+
+      expect(res.body.code).toBe("INVALID_SNAPSHOT_REVISION");
+    },
+  );
+
+  it("requires a valid snapshot for revisioned requests", async () => {
+    const dashboard = await makeDashboard();
+
+    const res = await submitSnapshot(
+      makeRequest(dashboard.id, 1, {
+        state: { step: 2 },
+      }),
+    );
+
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe("Invalid state snapshot");
+  });
+
+  // Backward compatibility
+
+  it("supports legacy requests without revisions", async () => {
+    const dashboard = await makeDashboard();
+
+    const body = {
+      deviceId: "legacy-device",
+      dashboardId: dashboard.id,
+      state: { step: 1 },
+    };
+
+    const first = await submitSnapshot(body);
+
+    expect(first.status).toBe(200);
+    expect(first.body.revision).toBe(0);
+
+    const second = await submitSnapshot({
+      ...body,
+      state: { step: 2 },
+    });
+
+    expect(second.status).toBe(200);
+    expect(second.body.revision).toBe(0);
+    expect(second.body.state.step).toBe(2);
+  });
+
+  it("upgrades a legacy snapshot to revision 1", async () => {
+    const dashboard = await makeDashboard();
+    const body = makeRequest(dashboard.id, 1);
+
+    const legacy = await submitSnapshot({
+      deviceId: body.deviceId,
+      dashboardId: body.dashboardId,
+      state: { step: 1 },
+    });
+
+    expect(legacy.status).toBe(200);
+    expect(legacy.body.revision).toBe(0);
+
+    const upgraded = await submitSnapshot(body);
+
+    expect(upgraded.status).toBe(200);
+    expect(upgraded.body.revision).toBe(1);
+  });
+
+  it("prevents legacy requests from overwriting revisioned snapshots", async () => {
+    const dashboard = await makeDashboard();
+    const body = makeRequest(dashboard.id, 3);
+
+    expect((await submitSnapshot(body)).status).toBe(200);
+
+    const legacy = await submitSnapshot({
+      deviceId: body.deviceId,
+      dashboardId: body.dashboardId,
+      state: { step: 1 },
+    });
+
+    expect(legacy.status).toBe(409);
+    expect(legacy.body.currentRevision).toBe(3);
+
+    const latest = await getLatestSnapshot();
+
+    expect(latest.state).toEqual(body.state);
+  });
+
+  // Session isolation
+
+  it("maintains independent revisions for different dashboards", async () => {
+    const first = await makeDashboard("Sales");
+    const second = await makeDashboard("Traffic");
+
+    expect((await submitSnapshot(makeRequest(first.id, 20))).status).toBe(200);
+
+    expect((await submitSnapshot(makeRequest(second.id, 1))).status).toBe(200);
+
+    const res = await request(app).get("/api/state/sessions");
+
+    expect(res.status).toBe(200);
+    expect(res.body).toHaveLength(2);
+
+    expect(res.body).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          dashboard_id: first.id,
+          revision: 20,
+        }),
+        expect.objectContaining({
+          dashboard_id: second.id,
+          revision: 1,
+        }),
+      ]),
+    );
+  });
+
+  it("maintains independent revisions for different devices", async () => {
+    const dashboard = await makeDashboard();
+
+    const laptop = makeRequest(dashboard.id, 20, {
+      deviceId: "laptop",
+    });
+
+    const tablet = makeRequest(dashboard.id, 1, {
+      deviceId: "tablet",
+    });
+
+    expect((await submitSnapshot(laptop)).status).toBe(200);
+
+    expect((await submitSnapshot(tablet)).status).toBe(200);
+
+    const res = await request(app).get("/api/state/sessions");
+
+    expect(res.status).toBe(200);
+    expect(res.body).toHaveLength(2);
+
+    expect(res.body).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          device_id: "laptop",
+          revision: 20,
+        }),
+        expect.objectContaining({
+          device_id: "tablet",
+          revision: 1,
+        }),
+      ]),
+    );
+  });
+
+  // Overlapping synchronization requests
+
+  it("retains the highest revision during overlapping submissions", async () => {
+    const dashboard = await makeDashboard();
+
+    const submissions = [8, 3, 12, 1, 9, 5].map((revision) =>
+      makeRequest(dashboard.id, revision),
+    );
+
+    const responses = await Promise.all(submissions.map(submitSnapshot));
+
+    for (const res of responses) {
+      expect([200, 409]).toContain(res.status);
+    }
+
+    const highestIndex = submissions.findIndex(
+      (submission) => submission.revision === 12,
+    );
+
+    expect(responses[highestIndex].status).toBe(200);
+
+    const latest = await getLatestSnapshot();
+
+    expect(latest.revision).toBe(12);
+    expect(latest.state).toEqual(submissions[highestIndex].state);
   });
 });

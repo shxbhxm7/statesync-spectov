@@ -1,3 +1,14 @@
+import {
+  writeSnapshot,
+  SNAPSHOT_WRITE_RESULT,
+} from "./repositories/snapshotRepository.js";
+
+import {
+  LEGACY_SNAPSHOT_REVISION,
+  isValidSnapshotRevision,
+} from "./validation/snapshotRevision.js";
+
+import { snapshotSchema } from "@statesync/shared/snapshotSchema.js";
 import express from "express";
 import cors from "cors";
 
@@ -155,42 +166,78 @@ export function createApp(pool) {
   );
 
   // Save or update device state
+  // Save or update device state
   app.put(
     "/api/state",
     wrap(async (req, res) => {
-      const { deviceId, dashboardId = null, state } = req.body ?? {};
+      const { deviceId, dashboardId = null, state, revision } = req.body ?? {};
 
       if (
         typeof deviceId !== "string" ||
-        !deviceId ||
+        !deviceId.trim() ||
         typeof state !== "object" ||
-        state === null
+        state === null ||
+        Array.isArray(state)
       ) {
         return res.status(400).json({
           error: "deviceId and state are required",
         });
       }
 
-      if (dashboardId !== null && !Number.isInteger(dashboardId)) {
+      if (!Number.isInteger(dashboardId) || dashboardId < 1) {
         return res.status(400).json({
-          error: "dashboardId must be a number or null",
+          error: "A valid dashboard ID is required",
         });
       }
 
-      const { rows } = await pool.query(
-        `INSERT INTO state_snapshots
-          (device_id, dashboard_id, state)
-         VALUES ($1, $2, $3)
-         ON CONFLICT (device_id)
-         DO UPDATE SET
-           dashboard_id = $2,
-           state = $3,
-           updated_at = NOW()
-         RETURNING *`,
-        [deviceId, dashboardId, JSON.stringify(state)],
-      );
+      const hasRevision = revision !== undefined;
 
-      res.json(rows[0]);
+      if (hasRevision && !isValidSnapshotRevision(revision)) {
+        return res.status(400).json({
+          error: "Invalid snapshot revision",
+          code: "INVALID_SNAPSHOT_REVISION",
+        });
+      }
+
+      if (hasRevision || state.schemaVersion !== undefined) {
+        const result = snapshotSchema.safeParse({
+          schemaVersion: state.schemaVersion,
+          snapshotId: state.snapshotId,
+          deviceId,
+          dashboardId,
+          state,
+        });
+
+        if (!result.success) {
+          return res.status(400).json({
+            error: "Invalid state snapshot",
+            details: result.error.issues,
+          });
+        }
+      }
+
+      const incomingRevision = hasRevision
+        ? revision
+        : LEGACY_SNAPSHOT_REVISION;
+
+      const result = await writeSnapshot(pool, {
+        deviceId,
+        dashboardId,
+        state,
+        revision: incomingRevision,
+      });
+
+      if (result.outcome === SNAPSHOT_WRITE_RESULT.CONFLICT) {
+        return res.status(409).json({
+          error: "Snapshot revision conflict",
+          code: "SNAPSHOT_REVISION_CONFLICT",
+          incomingRevision,
+          currentRevision: result.snapshot?.revision ?? null,
+          currentSnapshotId: result.snapshot?.state.snapshotId ?? null,
+        });
+      }
+
+      return res.json(result.snapshot);
     }),
   );
 
@@ -212,15 +259,42 @@ export function createApp(pool) {
   app.get(
     "/api/devices",
     wrap(async (req, res) => {
-      const { rows } = await pool.query(
-        `SELECT
-           device_id,
-           dashboard_id,
-           state->>'deviceName' AS device_name,
-           updated_at
-         FROM state_snapshots
-         ORDER BY updated_at DESC`,
-      );
+      const { rows } = await pool.query(`
+      SELECT *
+      FROM (
+        SELECT DISTINCT ON (device_id)
+          device_id,
+          dashboard_id,
+          state->>'deviceName' AS device_name,
+          updated_at
+        FROM state_snapshots
+        ORDER BY device_id, updated_at DESC, id DESC
+      ) AS devices
+      ORDER BY updated_at DESC
+    `);
+
+      res.json(rows);
+    }),
+  );
+
+  app.get(
+    "/api/state/sessions",
+    wrap(async (req, res) => {
+      const { rows } = await pool.query(`
+      SELECT
+        s.id,
+        s.device_id,
+        s.dashboard_id,
+        s.state,
+        s.revision,
+        s.updated_at,
+        d.title AS saved_title,
+        d.version AS dashboard_version
+      FROM state_snapshots s
+      INNER JOIN dashboards d
+        ON d.id = s.dashboard_id
+      ORDER BY s.updated_at DESC
+    `);
 
       res.json(rows);
     }),
