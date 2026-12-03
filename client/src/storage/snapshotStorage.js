@@ -1,31 +1,49 @@
+import { acknowledgeSnapshot } from "./syncQueue.js";
+
+import { getSnapshotIdentity } from "./snapshotIdentity.js";
+
 import { db } from "./database.js";
 
 import { snapshotSchema } from "@statesync/shared/snapshotSchema.js";
 
-export const SYNC_STATUS = Object.freeze({
-  PENDING: "pending",
-  SYNCED: "synced",
-});
+import { SYNC_STATUS, createRetryMetadata } from "./syncStatus.js";
 
-function getKey({ deviceId, dashboardId }) {
-  return [deviceId, dashboardId];
-}
+import { allocateNextRevision } from "./revisionCounter.js";
+
+export { SYNC_STATUS };
 
 export async function saveLocalSnapshot(snapshot) {
   const validated = snapshotSchema.parse(snapshot);
 
-  const record = {
-    deviceId: validated.deviceId,
-    dashboardId: validated.dashboardId,
-    snapshot: validated,
-    syncStatus: SYNC_STATUS.PENDING,
-    updatedAt: Date.now(),
-    syncedAt: null,
-  };
+  const { deviceId, dashboardId } = validated;
 
-  await db.snapshots.put(record);
+  return db.transaction(
+    "rw",
+    db.snapshots,
+    db.revisionCounters,
+    async (transaction) => {
+      const revision = await allocateNextRevision(
+        transaction,
+        deviceId,
+        dashboardId,
+      );
 
-  return record;
+      const record = {
+        deviceId,
+        dashboardId,
+        snapshot: validated,
+        revision,
+        syncStatus: SYNC_STATUS.PENDING,
+        updatedAt: Date.now(),
+        syncedAt: null,
+        ...createRetryMetadata(),
+      };
+
+      await db.snapshots.put(record);
+
+      return record;
+    },
+  );
 }
 
 export function getLocalSnapshot(deviceId, dashboardId) {
@@ -45,25 +63,24 @@ export function getPendingSnapshots() {
   return db.snapshots.where("syncStatus").equals(SYNC_STATUS.PENDING).toArray();
 }
 
-export async function markSnapshotSynced(snapshot) {
-  const key = getKey(snapshot);
+export async function markSnapshotSynced(snapshot, revision) {
+  const current = await getLocalSnapshot(
+    snapshot.deviceId,
+    snapshot.dashboardId,
+  );
 
-  return db.transaction("rw", db.snapshots, async () => {
-    const current = await db.snapshots.get(key);
+  if (
+    !current ||
+    current.snapshot.snapshotId !== snapshot.snapshotId ||
+    (revision !== undefined && current.revision !== revision)
+  ) {
+    return false;
+  }
 
-    if (!current || current.snapshot.snapshotId !== snapshot.snapshotId) {
-      return false;
-    }
-
-    await db.snapshots.update(key, {
-      syncStatus: SYNC_STATUS.SYNCED,
-      syncedAt: Date.now(),
-    });
-
-    return true;
-  });
+  return acknowledgeSnapshot(getSnapshotIdentity(current));
 }
 
 export function deleteLocalSnapshot(deviceId, dashboardId) {
+  // Preserve the revision counter to prevent revision reuse.
   return db.snapshots.delete([deviceId, dashboardId]);
 }

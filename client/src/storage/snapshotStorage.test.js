@@ -45,7 +45,10 @@ function makeSnapshot(overrides = {}) {
 }
 
 beforeEach(async () => {
-  await db.snapshots.clear();
+  await db.transaction("rw", db.snapshots, db.revisionCounters, async () => {
+    await db.snapshots.clear();
+    await db.revisionCounters.clear();
+  });
 });
 
 afterAll(async () => {
@@ -72,7 +75,7 @@ describe("IndexedDB snapshot storage", () => {
 
     expect(sessions.map((session) => session.dashboardId)).toEqual([6, 5, 2]);
   });
-  
+
   it("persists a snapshot locally", async () => {
     const snapshot = makeSnapshot();
 

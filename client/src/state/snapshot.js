@@ -54,16 +54,35 @@ export function createSnapshot(editorState, context = {}) {
   return snapshotSchema.parse(snapshot);
 }
 
-export function toStateRequest(snapshot) {
+export function toStateRequest(snapshot, revision) {
   const { schemaVersion, snapshotId, deviceId, dashboardId, state } = snapshot;
 
   return {
     deviceId,
     dashboardId,
+    ...(revision !== undefined ? { revision } : {}),
     state: {
       ...state,
       schemaVersion,
       snapshotId,
     },
+  };
+}
+
+export function restoreSnapshot(snapshot) {
+  const validated = snapshotSchema.parse(snapshot);
+
+  const { dashboardId, state } = validated;
+  const { document, workflow, ui } = state;
+
+  return {
+    dashboardId,
+    title: document.title,
+    widgets: document.widgets,
+    baseVersion: document.baseVersion,
+    unsavedChanges: document.unsavedChanges,
+    step: workflow.step,
+    selectedWidgetId: ui.selectedWidgetId,
+    scrollPosition: ui.scrollPosition,
   };
 }
