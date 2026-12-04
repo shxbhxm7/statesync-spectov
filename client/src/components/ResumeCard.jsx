@@ -1,11 +1,10 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
+import SyncStatusIndicator from "./SyncStatusIndicator.jsx";
 import StepBar from "./StepBar.jsx";
 
 import { WORKFLOW_STEPS } from "@statesync/shared/snapshotSchema.js";
-
-import { SYNC_STATUS } from "../storage/snapshotStorage.js";
 
 import { formatRelativeTime } from "../utils/formatRelativeTime.js";
 
@@ -44,8 +43,6 @@ export default function ResumeCard({ session }) {
   const selectedWidgetName =
     selectedWidget?.title || selectedWidget?.type || "None";
 
-  const isSynced = syncStatus === SYNC_STATUS.SYNCED;
-
   const capturedDetails = [
     {
       label: "Selected",
@@ -69,7 +66,7 @@ export default function ResumeCard({ session }) {
     },
     {
       label: "Synchronization",
-      value: isSynced ? "Synced" : "Pending",
+      value: <SyncStatusIndicator status={syncStatus} />,
     },
   ];
 

@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import SyncProvider from "./context/SyncProvider.jsx";
+import SyncCenter from "./pages/SyncCenter.jsx";
 import Sidebar from "./components/SideBar.jsx";
 import Home from "./pages/Home.jsx";
 import Editor from "./pages/Editor.jsx";
@@ -27,6 +28,8 @@ export default function App() {
               <Route path="/timeline" element={<Timeline />} />
 
               <Route path="/devices" element={<Devices />} />
+
+              <Route path="/sync" element={<SyncCenter />} />
 
               <Route path="/settings" element={<Settings />} />
 

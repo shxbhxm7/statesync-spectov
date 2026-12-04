@@ -1,5 +1,5 @@
 import { NavLink } from "react-router-dom";
-
+import GlobalSyncIndicator from "./GlobalSyncIndicator.jsx";
 export default function Sidebar() {
   return (
     <aside className="sidebar">
@@ -16,8 +16,12 @@ export default function Sidebar() {
 
         <NavLink to="/devices">Devices</NavLink>
 
+        <NavLink to="/sync">Synchronization</NavLink>
+
         <NavLink to="/settings">Settings</NavLink>
       </nav>
+
+      <GlobalSyncIndicator />
 
       <div className="role-card">
         <div>
