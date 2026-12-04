@@ -138,28 +138,36 @@ export default function Editor() {
   // Retry failed working-state capture
   async function handleRetryCapture() {
     try {
-      await capture.flush();
-    } catch {
-      // The capture controller reports the error.
+      await capture.retry();
+    } catch (error) {
+      console.error("Unable to retry state capture", error);
+
+      window.alert(error?.message ?? "Unable to retry state capture");
     }
   }
 
   // Flush pending working state before navigation
   async function handleBackToHome() {
-    if (isBusy) return;
+    if (leaving) {
+      return;
+    }
 
     setLeaving(true);
 
     try {
+      // Ensure scheduled local writes are durable.
       await capture.flush();
+
       navigate("/");
-    } catch {
-      const leave = window.confirm(
-        "State persistence could not be confirmed. " +
+    } catch (error) {
+      console.error("Unable to persist working state", error);
+
+      const shouldLeave = window.confirm(
+        "Local state persistence could not be confirmed. " +
           "Leaving now may lose recent changes. Leave anyway?",
       );
 
-      if (leave) {
+      if (shouldLeave) {
         navigate("/");
       }
     } finally {

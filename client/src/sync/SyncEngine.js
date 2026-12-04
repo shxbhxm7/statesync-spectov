@@ -76,15 +76,10 @@ export function createSyncEngine({
     scheduler.scheduleAfter(ENGINE_CONFIG.RECOVERY_DELAY_MS);
   }
 
-  async function scheduleNext(runGeneration) {
+  async function scheduleNext(runGeneration, signal) {
     const nextRetryAt = await readNextRetry();
 
-    if (!isCurrent(runGeneration)) {
-      return;
-    }
-
-    if (!isOnline()) {
-      reportOffline();
+    if (!canContinue(runGeneration, signal)) {
       return;
     }
 
@@ -108,6 +103,9 @@ export function createSyncEngine({
   }
 
   async function drainQueue(runGeneration, signal) {
+    if (!canContinue(runGeneration, signal)) {
+      return;
+    }
     store.updateState({
       status: ENGINE_STATUS.SYNCING,
       online: true,
@@ -121,12 +119,8 @@ export function createSyncEngine({
         limit: ENGINE_CONFIG.BATCH_SIZE,
       });
 
-      if (!canContinue(runGeneration, signal)) {
-        return;
-      }
-
       if (records.length === 0) {
-        await scheduleNext(runGeneration);
+        await scheduleNext(runGeneration, signal);
         return;
       }
 

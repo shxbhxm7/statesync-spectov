@@ -1,5 +1,5 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
-
+import SyncProvider from "./context/SyncProvider.jsx";
 import Sidebar from "./components/SideBar.jsx";
 import Home from "./pages/Home.jsx";
 import Editor from "./pages/Editor.jsx";
@@ -9,30 +9,32 @@ import Settings from "./pages/Settings.jsx";
 
 export default function App() {
   return (
-    <BrowserRouter>
-      <div className="layout">
-        <Sidebar />
+    <SyncProvider>
+      <BrowserRouter>
+        <div className="layout">
+          <Sidebar />
 
-        <main className="main">
-          <Routes>
-            <Route path="/" element={<Home />} />
+          <main className="main">
+            <Routes>
+              <Route path="/" element={<Home />} />
 
-            <Route path="/dashboards" element={<Home />} />
+              <Route path="/dashboards" element={<Home />} />
 
-            <Route path="/editor" element={<Navigate to="/" replace />} />
+              <Route path="/editor" element={<Navigate to="/" replace />} />
 
-            <Route path="/editor/:id" element={<Editor />} />
+              <Route path="/editor/:id" element={<Editor />} />
 
-            <Route path="/timeline" element={<Timeline />} />
+              <Route path="/timeline" element={<Timeline />} />
 
-            <Route path="/devices" element={<Devices />} />
+              <Route path="/devices" element={<Devices />} />
 
-            <Route path="/settings" element={<Settings />} />
+              <Route path="/settings" element={<Settings />} />
 
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </main>
-      </div>
-    </BrowserRouter>
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </main>
+        </div>
+      </BrowserRouter>
+    </SyncProvider>
   );
 }
