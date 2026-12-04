@@ -8,6 +8,7 @@ export const ENGINE_CONFIG = Object.freeze({
 export const ENGINE_STATUS = Object.freeze({
   STOPPED: "stopped",
   IDLE: "idle",
+  ACQUIRING_LOCK: "acquiring_lock",
   SYNCING: "syncing",
   OFFLINE: "offline",
   WAITING: "waiting",

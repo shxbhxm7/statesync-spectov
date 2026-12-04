@@ -1,3 +1,9 @@
+import { createSyncLock } from "./syncLock.js";
+
+import { createSyncChannel } from "./syncChannel.js";
+
+import { createMockLockManager } from "../test/mockLockManager.js";
+
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createSyncEngine } from "./SyncEngine.js";
@@ -71,6 +77,14 @@ describe("Centralized SyncEngine", () => {
       readReady,
       readNextRetry,
       processRecord,
+
+      syncLock: createSyncLock({
+        lockManager: createMockLockManager(),
+      }),
+
+      syncChannel: createSyncChannel({
+        Channel: null,
+      }),
 
       isOnline: () => online,
 

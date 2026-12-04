@@ -1,3 +1,7 @@
+import { createSyncLock } from "./syncLock.js";
+
+import { createSyncChannel } from "./syncChannel.js";
+
 import { getReadySnapshots, getNextRetryAt } from "../storage/syncQueue.js";
 
 import { getSnapshotIdentity } from "../storage/snapshotIdentity.js";
@@ -19,6 +23,9 @@ export function createSyncEngine({
   readNextRetry = getNextRetryAt,
   processRecord = processSnapshot,
 
+  syncLock = createSyncLock(),
+  syncChannel = createSyncChannel(),
+
   isOnline = () => navigator.onLine,
 
   eventTarget = typeof window !== "undefined" ? window : null,
@@ -36,6 +43,7 @@ export function createSyncEngine({
   let controller = null;
 
   let wakeRequested = false;
+  let unsubscribeChannel = null;
 
   const scheduler = createWakeScheduler({
     clock,
@@ -218,7 +226,31 @@ export function createSyncEngine({
     controller = runController;
 
     const task = Promise.resolve()
-      .then(() => drainQueue(runGeneration, runController.signal))
+      .then(() => {
+        if (!canContinue(runGeneration, runController.signal)) {
+          return;
+        }
+
+        store.updateState({
+          status: ENGINE_STATUS.ACQUIRING_LOCK,
+          online: true,
+          activeSnapshot: null,
+          nextRetryAt: null,
+        });
+
+        return syncLock.runExclusive(
+          async () => {
+            if (!canContinue(runGeneration, runController.signal)) {
+              return;
+            }
+
+            await drainQueue(runGeneration, runController.signal);
+          },
+          {
+            signal: runController.signal,
+          },
+        );
+      })
       .catch((error) => {
         if (!isCurrent(runGeneration) || runController.signal.aborted) {
           return;
@@ -327,6 +359,11 @@ export function createSyncEngine({
     eventTarget?.addEventListener("online", handleOnline);
 
     eventTarget?.addEventListener("offline", handleOffline);
+    syncChannel.start();
+
+    unsubscribeChannel = syncChannel.subscribe(() => {
+      wake({ immediate: true });
+    });
 
     if (online) {
       wake({ immediate: true });
@@ -346,7 +383,11 @@ export function createSyncEngine({
     scheduler.cancel();
 
     controller?.abort();
+    unsubscribeChannel?.();
 
+    unsubscribeChannel = null;
+
+    syncChannel.stop();
     eventTarget?.removeEventListener("online", handleOnline);
 
     eventTarget?.removeEventListener("offline", handleOffline);
@@ -358,12 +399,28 @@ export function createSyncEngine({
       nextRetryAt: null,
     });
   }
+  function notifyQueueChanged() {
+    if (!started) {
+      return;
+    }
+
+    // Wake the current tab.
+    wake();
+
+    // Notify other tabs.
+    try {
+      syncChannel.notifyQueueChanged();
+    } catch (error) {
+      console.error("Unable to broadcast queue change", error);
+    }
+  }
 
   return {
     start,
     stop,
     wake,
     flush,
+    notifyQueueChanged,
 
     getState: store.getState,
     subscribe: store.subscribe,
