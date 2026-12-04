@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 
-import "fake-indexeddb/auto";
-
+import "../test/indexedDBSetup.js";
 import "../test/reactSetup.js";
+
+import { clearSnapshotDatabase } from "../test/clearSnapshotDatabase.js";
 
 import { StrictMode } from "react";
 
@@ -32,8 +33,6 @@ import { createMockSyncEngine } from "../test/mockSyncEngine.js";
 import { renderWithSync } from "../test/renderWithSync.jsx";
 
 import { makeSnapshot } from "../test/snapshotFixture.js";
-
-import { db } from "../storage/database.js";
 
 import { saveLocalSnapshot } from "../storage/snapshotStorage.js";
 
@@ -93,21 +92,14 @@ function ActionsProbe() {
   );
 }
 
-async function clearDatabase() {
-  await db.transaction("rw", db.snapshots, db.revisionCounters, async () => {
-    await db.snapshots.clear();
-    await db.revisionCounters.clear();
-  });
-}
-
 beforeEach(async () => {
-  await clearDatabase();
+  await clearSnapshotDatabase();
 });
 
 afterEach(async () => {
   cleanup();
 
-  await clearDatabase();
+  await clearSnapshotDatabase();
 });
 
 describe("SyncProvider lifecycle", () => {
