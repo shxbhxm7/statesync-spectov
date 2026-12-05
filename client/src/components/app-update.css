@@ -1,7 +1,108 @@
-.app-update { position:fixed; z-index:1000; right:20px; bottom:20px; width:min(360px,calc(100% - 40px)); box-sizing:border-box; padding:16px; border:1px solid #525252; border-radius:10px; background:#202020; color:#f5f5f5; box-shadow:0 8px 24px #0006; }
-.app-update p { margin:6px 0 12px; font-size:13px; line-height:1.5; color:#d4d4d4; }
-.app-update [role="alert"] { color:#fbbf24; }
-.app-update-actions { display:flex; flex-wrap:wrap; gap:8px; }
-.app-update-actions button { border:1px solid #525252; border-radius:6px; padding:8px 12px; background:#303030; color:#f5f5f5; font:inherit; cursor:pointer; }
-.app-update-actions button:first-child { background:#f5f5f5; color:#171717; }
-.app-update-actions button:focus-visible { outline:2px solid #f5f5f5; outline-offset:3px; }
+.app-update {
+  position: fixed;
+  z-index: 1000;
+  right: 20px;
+  bottom: 20px;
+  width: min(360px, calc(100% - 40px));
+  box-sizing: border-box;
+  padding: 16px;
+  border: 1px solid #525252;
+  border-radius: 10px;
+  background: #202020;
+  color: #f5f5f5;
+  box-shadow: 0 8px 24px #0006;
+}
+.app-update p {
+  margin: 6px 0 12px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #d4d4d4;
+}
+.app-update [role="alert"] {
+  color: #fbbf24;
+}
+.app-update-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.app-update-actions button {
+  border: 1px solid #525252;
+  border-radius: 6px;
+  padding: 8px 12px;
+  background: #303030;
+  color: #f5f5f5;
+  font: inherit;
+  cursor: pointer;
+}
+.app-update-actions button:first-child {
+  background: #f5f5f5;
+  color: #171717;
+}
+.app-update-actions button:focus-visible {
+  outline: 2px solid #f5f5f5;
+  outline-offset: 3px;
+}
+
+/* Compact application update indicator */
+
+.app-update-indicator {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 1000;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+
+  min-height: 44px;
+  padding: 10px 16px;
+
+  background: #202020;
+  color: #e5e5e5;
+  border: 1px solid #404040;
+  border-radius: 8px;
+
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+
+  cursor: pointer;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 20%);
+  transition:
+    background 150ms,
+    border-color 150ms;
+}
+
+.app-update-indicator:hover {
+  background: #292929;
+  border-color: #737373;
+}
+
+.app-update-indicator:focus-visible {
+  outline: 2px solid #f5f5f5;
+  outline-offset: 4px;
+}
+
+.app-update-dot {
+  width: 7px;
+  height: 7px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #4ade80;
+}
+
+@media (max-width: 480px) {
+  .app-update-indicator {
+    right: 12px;
+    bottom: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-update-indicator {
+    transition: none;
+  }
+}
