@@ -1,0 +1,45 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: statesync
+      POSTGRES_USER: statesync
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-statesync_local_demo}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./server/schema.sql:/docker-entrypoint-initdb.d/001-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U statesync -d statesync"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  server:
+    build:
+      context: .
+      dockerfile: Dockerfile.server
+    environment:
+      PORT: 5000
+      DATABASE_URL: postgresql://statesync:${POSTGRES_PASSWORD:-statesync_local_demo}@db:5432/statesync
+      REDIS_URL: redis://redis:6379
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+  client:
+    build:
+      context: .
+      dockerfile: Dockerfile.client
+    ports:
+      - "127.0.0.1:8085:80"
+    depends_on:
+      - server
+volumes:
+  pgdata:
