@@ -15,6 +15,7 @@ import { useStateCapture } from "../hooks/useStateCapture.js";
 import { useScrollCapture } from "../hooks/useScrollCapture.js";
 
 import CaptureStatus from "../components/CaptureStatus.jsx";
+import WorkingTools from "../components/WorkingTools.jsx";
 import StepBar from "../components/StepBar.jsx";
 
 import { WORKFLOW_STEPS } from "@statesync/shared/snapshotSchema.js";
@@ -310,6 +311,8 @@ export default function Editor() {
           </button>
         </div>
       </div>
+
+      <WorkingTools state={state} dispatch={dispatch} disabled={isBusy} />
 
       <div className="editor-layout">
         {/* Widget toolbar */}

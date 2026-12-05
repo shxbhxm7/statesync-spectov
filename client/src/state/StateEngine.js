@@ -8,6 +8,8 @@ export const initialState = {
   scrollPosition: 0,
   unsavedChanges: 0,
   baseVersion: 1,
+  calculations: {},
+  unfinishedActions: {},
 };
 
 export function stateReducer(state, action) {
@@ -114,6 +116,19 @@ export function stateReducer(state, action) {
       };
     }
 
+    case "SET_CALCULATIONS":
+      return { ...state, calculations: action.payload };
+
+    case "SET_WIDGET_DRAFT":
+      return { ...state, unfinishedActions: { ...state.unfinishedActions, widgetDraft: action.payload } };
+
+    case "APPLY_WIDGET_DRAFT": {
+      const draft = state.unfinishedActions.widgetDraft;
+      if (!draft || typeof draft.title !== "string" || !state.widgets.some(w => w.id === draft.widgetId)) return state;
+      const { widgetDraft: _draft, ...remaining } = state.unfinishedActions;
+      return { ...state, unfinishedActions: remaining, widgets: state.widgets.map(w => w.id === draft.widgetId ? { ...w, title: draft.title } : w), unsavedChanges: state.unsavedChanges + 1 };
+    }
+
     case "MARK_SAVED":
       return {
         ...state,
@@ -155,5 +170,7 @@ export function captureState(state) {
     scrollPosition: state.scrollPosition,
     unsavedChanges: state.unsavedChanges,
     baseVersion: state.baseVersion,
+    calculations: state.calculations ?? {},
+    unfinishedActions: state.unfinishedActions ?? {},
   };
 }

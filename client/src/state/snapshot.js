@@ -45,8 +45,8 @@ export function createSnapshot(editorState, context = {}) {
       },
 
       temporary: {
-        calculations: {},
-        unfinishedActions: {},
+        calculations: state.calculations,
+        unfinishedActions: state.unfinishedActions,
       },
     },
   };
@@ -84,5 +84,7 @@ export function restoreSnapshot(snapshot) {
     step: workflow.step,
     selectedWidgetId: ui.selectedWidgetId,
     scrollPosition: ui.scrollPosition,
+    calculations: state.temporary.calculations,
+    unfinishedActions: state.temporary.unfinishedActions,
   };
 }
