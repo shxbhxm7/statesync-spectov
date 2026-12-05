@@ -12,7 +12,7 @@ import { allocateNextRevision } from "./revisionCounter.js";
 
 export { SYNC_STATUS };
 
-export async function saveLocalSnapshot(snapshot) {
+export async function saveLocalSnapshot(snapshot, { requireAbsent = false } = {}) {
   const validated = snapshotSchema.parse(snapshot);
 
   const { deviceId, dashboardId } = validated;
@@ -22,6 +22,10 @@ export async function saveLocalSnapshot(snapshot) {
     db.snapshots,
     db.revisionCounters,
     async (transaction) => {
+      if (requireAbsent && await db.snapshots.get([deviceId, dashboardId])) {
+        throw new Error("Local working state already exists. Resume it instead; conflict resolution is not yet available.");
+      }
+
       const revision = await allocateNextRevision(
         transaction,
         deviceId,

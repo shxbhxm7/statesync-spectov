@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 import ResumeCard from "../components/ResumeCard.jsx";
 import DashboardCard from "../components/DashboardCard.jsx";
@@ -210,6 +210,8 @@ export default function Home() {
       </header>
 
       {renderResumeSection()}
+
+      <p><Link to="/devices">Resume a session from another device</Link></p>
 
       {error && online && (
         <div className="error-message" role="alert">
