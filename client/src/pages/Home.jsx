@@ -7,55 +7,27 @@ import DeviceList from "../components/DeviceList.jsx";
 
 import { getDashboards, createDashboard, getDevices } from "../api.js";
 
-import { getLatestLocalSession } from "../services/sessionService.js";
+import { useLatestLocalSession } from "../hooks/useLatestLocalSession.js";
 
 export default function Home() {
   const navigate = useNavigate();
 
   const [devices, setDevices] = useState([]);
   const [dashboards, setDashboards] = useState([]);
-  const [resumeSession, setResumeSession] = useState(null);
 
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
-  const [resumeLoading, setResumeLoading] = useState(true);
   const [creating, setCreating] = useState(false);
 
   const [error, setError] = useState("");
   const [deviceError, setDeviceError] = useState("");
-  const [resumeError, setResumeError] = useState("");
+  const {
+    session: resumeSession,
+    loading: resumeLoading,
+    error: resumeError,
+  } = useLatestLocalSession();
 
   const [online, setOnline] = useState(navigator.onLine);
-
-  // Load local session independently of network requests
-  useEffect(() => {
-    let active = true;
-
-    async function loadResumeSession() {
-      try {
-        const session = await getLatestLocalSession();
-
-        if (active) {
-          setResumeSession(session);
-          setResumeError("");
-        }
-      } catch (err) {
-        if (active) {
-          setResumeError(err.message);
-        }
-      } finally {
-        if (active) {
-          setResumeLoading(false);
-        }
-      }
-    }
-
-    void loadResumeSession();
-
-    return () => {
-      active = false;
-    };
-  }, []);
 
   // Track browser connectivity
   useEffect(() => {
