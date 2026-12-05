@@ -1,3 +1,6 @@
+import CreateDashboardDialog from "../components/CreateDashboardDialog.jsx";
+import "../styles/home-polish.css";
+import LoadingSkeleton from "../components/LoadingSkeleton.jsx";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
@@ -19,6 +22,8 @@ export default function Home() {
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [createError, setCreateError] = useState("");
   const [deleting, setDeleting] = useState(null);
 
   const [error, setError] = useState("");
@@ -90,24 +95,23 @@ export default function Home() {
   }, [online]);
 
   // Create a new dashboard
-  async function handleCreateDashboard() {
+  async function handleCreateDashboard(title) {
     if (!online || creating) return;
 
-    const title = window.prompt("Enter dashboard name")?.trim();
-
-    if (!title) return;
+    if (!title || title.length > 120) return;
 
     setCreating(true);
-    setError("");
+    setCreateError("");
 
     try {
       const dashboard = await createDashboard(title);
 
       setDashboards((previous) => [dashboard, ...previous]);
 
+      setCreateOpen(false);
       navigate(`/editor/${dashboard.id}`);
     } catch (err) {
-      setError(err.message);
+      setCreateError(err.message);
     } finally {
       setCreating(false);
     }
@@ -145,7 +149,7 @@ export default function Home() {
   function renderResumeSection() {
     if (resumeLoading) {
       return (
-        <div className="empty-state">Checking for unfinished sessions...</div>
+        <LoadingSkeleton kind="resume" />
       );
     }
 
@@ -162,7 +166,7 @@ export default function Home() {
 
   function renderDashboards() {
     if (loading) {
-      return <div className="empty-state">Loading dashboards...</div>;
+      return <LoadingSkeleton kind="cards" />;
     }
 
     if (filteredDashboards.length === 0) {
@@ -199,6 +203,7 @@ export default function Home() {
 
   return (
     <div className="home-page">
+      {createOpen && <CreateDashboardDialog online={online} creating={creating} error={createError} onSubmit={handleCreateDashboard} onClose={() => setCreateOpen(false)} />}
       <header className="topbar">
         <input
           type="search"
@@ -221,7 +226,7 @@ export default function Home() {
           <button
             type="button"
             className="primary-button"
-            onClick={handleCreateDashboard}
+            onClick={() => { setCreateError(""); setCreateOpen(true); }}
             disabled={creating || loading || !online}
             title={
               !online
@@ -229,14 +234,15 @@ export default function Home() {
                 : undefined
             }
           >
-            {creating ? "Creating..." : "New dashboard"}
+            {creating ? "Creating..." : "+ New dashboard"}
           </button>
         </div>
       </header>
 
+      <div className="page-intro"><h1>Your workspace</h1><p>Continue your work across devices with seamless state recovery.</p></div>
       {renderResumeSection()}
 
-      <p><Link to="/devices">Resume a session from another device</Link></p>
+      <p className="remote-recovery-link"><Link to="/devices">Resume a session from another device</Link></p>
 
       {error && online && (
         <div className="error-message" role="alert">
@@ -246,7 +252,7 @@ export default function Home() {
 
       <div className="home-grid">
         <section className="dashboards-section">
-          <h2 className="section-title">Your dashboards</h2>
+          <h2 className="section-title">Your dashboards ({filteredDashboards.length})</h2>
 
           {renderDashboards()}
         </section>

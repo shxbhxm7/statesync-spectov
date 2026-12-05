@@ -1,3 +1,4 @@
+import LoadingSkeleton from "../components/LoadingSkeleton.jsx";
 import { useEffect, useReducer, useState, useRef } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
 
@@ -36,15 +37,13 @@ export default function Editor() {
 
   const [state, dispatch] = useReducer(stateReducer, initialState);
   const restoredDashboardRef = useRef(null);
-  const [recovery, setRecovery] = useState(null);
-  const [decision, setDecision] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
-  const dashboardLoaded = !loading && recovery?.dashboardId !== dashboardId && state.dashboardId === dashboardId;
+  const dashboardLoaded = !loading && state.dashboardId === dashboardId;
 
   const capture = useStateCapture(state, dashboardLoaded);
 
@@ -64,20 +63,14 @@ export default function Editor() {
       setLoading(true);
       setError("");
       setMessage("");
-      setRecovery(null);
 
       try {
         const action = await loadEditorSession(dashboardId, {
-          choice: decision?.dashboardId === dashboardId ? decision.choice : undefined,
           signal: controller.signal,
         });
 
         if (!cancelled) {
-          if (action.type === "CHOOSE_REMOTE") {
-            setRecovery({ dashboardId, sessions: action.payload });
-          } else {
-            dispatch(action);
-          }
+          dispatch(action);
         }
       } catch (err) {
         if (!cancelled) {
@@ -97,7 +90,7 @@ export default function Editor() {
       cancelled = true;
       controller.abort();
     };
-  }, [dashboardId, decision]);
+  }, [dashboardId]);
 
   useEffect(() => {
     if (!dashboardLoaded) {
@@ -221,26 +214,7 @@ export default function Editor() {
 
   // Loading state
   if (loading) {
-    return <div className="empty-state">Loading dashboard...</div>;
-  }
-
-  if (recovery?.dashboardId === dashboardId) {
-    return (
-      <section className="editor-page">
-        <h1>Continue where you left off</h1>
-        <p>Choose a working session from another device, or open the saved dashboard.</p>
-        {recovery.sessions.map(session => (
-          <article key={session.snapshot.snapshotId} className="resume-card">
-            <h2>{session.snapshot.state.document.title}</h2>
-            <p>{session.snapshot.state.deviceName} · {session.snapshot.state.document.unsavedChanges} unsaved changes</p>
-            <p>Last synchronized: {new Date(session.updatedAt).toLocaleString()}</p>
-            {session.dashboardVersion !== session.snapshot.state.document.baseVersion && <p>Saved dashboard version differs. Review before saving.</p>}
-            <button type="button" onClick={() => setDecision({ dashboardId, choice: { session } })}>Resume working session</button>
-          </article>
-        ))}
-        <button type="button" onClick={() => setDecision({ dashboardId, choice: { saved: true } })}>Open saved dashboard instead</button>
-      </section>
-    );
+    return <LoadingSkeleton />;
   }
 
   // Dashboard not found
@@ -348,8 +322,9 @@ export default function Editor() {
 
       <div className="editor-layout">
         {/* Widget toolbar */}
-        <aside className="widget-toolbar">
-          <h3>Add widgets</h3>
+        <aside className="widget-toolbar widget-library">
+          <h3>Widgets</h3>
+          <p className="widget-count">Add visual elements to your dashboard.</p>
 
           {WIDGET_TYPES.map(({ type, title }) => (
             <button
@@ -359,7 +334,10 @@ export default function Editor() {
               onClick={() => handleAddWidget(type, title)}
             >
               <WidgetThumbnail type={type} />
-              <span className="widget-add-label">{title}<span aria-hidden="true">+</span></span>
+              <span className="widget-add-label">
+                {title}
+                <span aria-hidden="true">+</span>
+              </span>
             </button>
           ))}
 
@@ -410,7 +388,9 @@ export default function Editor() {
                       onClick={() => handleSelectWidget(widget.id)}
                     >
                       <WidgetThumbnail type={widget.type} />
-                      <span className="widget-sample-label">Sample preview</span>
+                      <span className="widget-sample-label">
+                        Sample preview
+                      </span>
                     </button>
                   </article>
                 );

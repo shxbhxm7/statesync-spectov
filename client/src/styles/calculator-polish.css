@@ -1,0 +1,39 @@
+/* Compact recoverable working tools. Scoped to override shared theme rules. */
+.main .widget-toolbar.working-tools { display:flex; flex-direction:column; gap:14px; padding:16px 20px; }
+.main .working-tools-header { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; padding-bottom:12px; border-bottom:1px solid #303030; }
+.main .working-tools-header h3 { margin:0; font-size:17px; font-weight:600; }
+.main .working-tools-header span { color:#4ade80; font-size:12px; }
+.main .working-tools-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0; }
+.main .working-tools .calculation-panel, .main .working-tools .configuration-panel { display:flex; flex-direction:column; gap:12px; min-width:0; box-sizing:border-box; }
+.main .working-tools .calculation-panel { padding-right:24px; }
+.main .working-tools .configuration-panel { padding-left:24px; border-left:1px solid #303030; }
+.main .working-tools .configuration-panel h3, .main .working-tools .configuration-panel p { margin:0; line-height:1.5; }
+.main .working-tools .configuration-panel h3 { font-size:14px; }
+.main .working-tools .calculation-row { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); gap:14px; align-items:end; }
+.main .working-tools .calculation-row label, .main .working-tools .configuration-panel label { display:flex; flex-direction:column; gap:8px; width:100%; min-width:0; margin:0; font-size:13px; color:#d4d4d4; }
+.main .working-tools .calculation-row input, .main .working-tools .configuration-panel input { width:100%; min-width:0; height:40px; margin:0; padding:0 12px; box-sizing:border-box; background:#141414; border:1px solid #383838; border-radius:6px; color:#fafafa; font-size:15px; }
+.main .working-tools input:focus-visible, .main .working-tools button:focus-visible { outline:2px solid #d4d4d4; outline-offset:2px; }
+.main .working-tools .calculation-operator { display:flex; align-items:center; justify-content:center; height:40px; color:#a3a3a3; font-size:18px; }
+.main .working-tools .calculation-result { display:flex; align-items:center; gap:14px; padding:0; background:transparent; border:0; color:#fafafa; font-size:14px; font-weight:500; }
+.main .working-tools .calculation-result span { white-space:nowrap; flex-shrink:0; }
+.main .working-tools .calculation-result strong { display:grid; place-items:center; flex:1; min-height:42px; min-width:0; padding:8px 12px; box-sizing:border-box; background:#242424; border:1px solid #383838; border-radius:6px; color:#4ade80; font-size:20px; font-weight:600; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.main .working-tools .configuration-empty { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; min-height:80px; padding:12px; border:1px dashed #383838; border-radius:8px; text-align:center; }
+.main .working-tools .configuration-empty p { color:#a3a3a3; font-size:12px; }
+.main .working-tools .draft-actions { display:flex; align-items:center; flex-wrap:wrap; gap:10px; }
+.main .working-tools .draft-actions button { min-height:36px; height:auto; padding:8px 14px; margin:0; font-size:13px; font-weight:600; border-radius:6px; line-height:1.4; }
+.main .working-tools .draft-actions .draft-apply { background:#f5f5f5; color:#171717; border:1px solid #f5f5f5; }
+.main .working-tools .draft-actions .draft-apply:hover:not(:disabled) { background:#d4d4d4; border-color:#d4d4d4; }
+.main .working-tools .draft-actions .draft-discard { background:transparent; color:#d4d4d4; border:1px solid #404040; }
+.main .working-tools .draft-actions .draft-discard:hover:not(:disabled) { background:#291b1b; color:#f87171; border-color:#4a2929; }
+.main .working-tools-footer { padding-top:12px; border-top:1px solid #303030; color:#a3a3a3; font-size:12px; }
+@media(max-width:1000px) {
+  .main .working-tools-grid { grid-template-columns:1fr; gap:16px; }
+  .main .working-tools .calculation-panel { padding-right:0; }
+  .main .working-tools .configuration-panel { padding:16px 0 0; border-left:0; border-top:1px solid #303030; }
+}
+@media(max-width:480px) {
+  .main .widget-toolbar.working-tools { padding:14px; }
+  .main .working-tools .calculation-row { gap:8px; }
+  .main .working-tools .draft-actions { gap:8px; }
+  .main .working-tools .draft-actions button { flex:1 1 auto; }
+}

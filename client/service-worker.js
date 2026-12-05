@@ -63,3 +63,24 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(getCachedResource(assetUrl, request));
   }
 });
+
+// Activate only on explicit request from the sole open, non-editor tab.
+self.addEventListener("message", (event) => {
+  if (event.data?.type !== "ACTIVATE_UPDATE") return;
+  const reply = event.ports[0];
+  event.waitUntil((async () => {
+    try {
+      const clients = (await self.clients.matchAll({ type: "window", includeUncontrolled: true }))
+        .filter(client => client.url.startsWith(scope));
+      const source = clients.find(client => client.id === event.source?.id);
+      if (clients.length !== 1 || !source || new URL(source.url).pathname.includes("/editor")) {
+        reply?.postMessage({ ok: false, message: "Return home using Back to home and close other StateSync tabs before updating." });
+        return;
+      }
+      await self.skipWaiting();
+      reply?.postMessage({ ok: true });
+    } catch {
+      reply?.postMessage({ ok: false, message: "Update could not be activated. Please try again." });
+    }
+  })());
+});

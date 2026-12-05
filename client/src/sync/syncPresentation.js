@@ -1,41 +1,51 @@
 import { SYNC_STATUS } from "../storage/syncStatus.js";
-
 import { ENGINE_STATUS } from "./syncEngineConfig.js";
+
+// Centralized status colours for the dark theme.
+const STATUS_COLORS = Object.freeze({
+  SUCCESS: "#4ade80",
+  PENDING: "#fbbf24",
+  ACTIVE: "#60a5fa",
+  RETRY: "#fb923c",
+  ERROR: "#f87171",
+  CONFLICT: "#c084fc",
+  NEUTRAL: "#a3a3a3",
+});
 
 const UNKNOWN_STATUS = Object.freeze({
   label: "Unknown",
-  color: "#64748b",
+  color: STATUS_COLORS.NEUTRAL,
   retryable: false,
 });
 
 export const SESSION_PRESENTATION = Object.freeze({
   [SYNC_STATUS.PENDING]: {
     label: "Pending synchronization",
-    color: "#d97706",
+    color: STATUS_COLORS.PENDING,
     retryable: true,
   },
 
   [SYNC_STATUS.SYNCED]: {
     label: "Synchronized",
-    color: "#16a34a",
+    color: STATUS_COLORS.SUCCESS,
     retryable: false,
   },
 
   [SYNC_STATUS.RETRY_WAIT]: {
     label: "Automatic retry scheduled",
-    color: "#d97706",
+    color: STATUS_COLORS.RETRY,
     retryable: true,
   },
 
   [SYNC_STATUS.FAILED]: {
     label: "Synchronization failed",
-    color: "#dc2626",
+    color: STATUS_COLORS.ERROR,
     retryable: true,
   },
 
   [SYNC_STATUS.CONFLICT]: {
     label: "Conflict detected",
-    color: "#9333ea",
+    color: STATUS_COLORS.CONFLICT,
     retryable: false,
   },
 });
@@ -43,37 +53,37 @@ export const SESSION_PRESENTATION = Object.freeze({
 const ENGINE_PRESENTATION = Object.freeze({
   [ENGINE_STATUS.STOPPED]: {
     label: "Synchronization stopped",
-    color: "#64748b",
+    color: STATUS_COLORS.NEUTRAL,
   },
 
   [ENGINE_STATUS.IDLE]: {
     label: "Synchronization ready",
-    color: "#16a34a",
+    color: STATUS_COLORS.SUCCESS,
   },
 
   [ENGINE_STATUS.SYNCING]: {
     label: "Synchronizing...",
-    color: "#6366f1",
+    color: STATUS_COLORS.ACTIVE,
   },
 
   [ENGINE_STATUS.ACQUIRING_LOCK]: {
     label: "Waiting for synchronization lock",
-    color: "#6366f1",
+    color: STATUS_COLORS.ACTIVE,
   },
 
   [ENGINE_STATUS.OFFLINE]: {
     label: "Offline",
-    color: "#d97706",
+    color: STATUS_COLORS.PENDING,
   },
 
   [ENGINE_STATUS.WAITING]: {
     label: "Waiting for retry",
-    color: "#d97706",
+    color: STATUS_COLORS.RETRY,
   },
 
   [ENGINE_STATUS.ERROR]: {
     label: "Synchronization engine error",
-    color: "#dc2626",
+    color: STATUS_COLORS.ERROR,
   },
 });
 
@@ -91,7 +101,7 @@ export function canRetrySession(status) {
 
 export function formatSyncTimestamp(timestamp) {
   if (!Number.isFinite(timestamp) || timestamp <= 0) {
-    return "—";
+    return "\u2014";
   }
 
   return new Date(timestamp).toLocaleString();

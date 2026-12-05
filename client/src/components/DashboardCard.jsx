@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 
-const previewColors = ["#eef0fc", "#ecfdf5", "#f0f3f7"];
+import WidgetThumbnail from "./WidgetThumbnail.jsx";
 
 function formatDate(value) {
   const date = new Date(value);
@@ -33,16 +33,13 @@ function formatDate(value) {
   return `Edited ${days} days ago`;
 }
 
-export default function DashboardCard({ dashboard, index = 0, onDelete, deleteDisabled, deleting }) {
+export default function DashboardCard({ dashboard, onDelete, deleteDisabled, deleting }) {
   return (
     <article className="dashboard-card">
       <Link to={`/editor/${dashboard.id}`} className="dashboard-card-link">
-      <div
-        className="dashboard-preview"
-        style={{
-          backgroundColor: previewColors[index % previewColors.length],
-        }}
-      />
+      <div className="dashboard-preview">
+        {dashboard.widgets?.length ? <><WidgetThumbnail type={dashboard.widgets[0].type} /><span className="widget-sample-label">Sample preview</span></> : <span className="preview-empty">No widgets yet</span>}
+      </div>
 
       <h3 className="dashboard-title">{dashboard.title}</h3>
 

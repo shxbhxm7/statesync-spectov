@@ -6,6 +6,7 @@ import { reviewRecovery, resolveRecovery } from "../services/recoveryService.js"
 import { useSyncActions, useSyncState } from "../hooks/useSync.js";
 import { formatSyncTimestamp } from "../sync/syncPresentation.js";
 import "../styles/syncCenter.css";
+import "../styles/timeline-heading.css";
 
 export default function Timeline() {
   const navigate = useNavigate();
@@ -37,9 +38,14 @@ export default function Timeline() {
       notifyQueueChanged(); navigate(`/editor/${record.dashboardId}`);
     });
   }
-  return <section className="sync-center">
-    <h1>State recovery timeline</h1>
-    <p className="sync-muted">Restore an earlier working version or resolve competing sessions. Existing local work is archived before replacement.</p>
+  return <section className="sync-center timeline-page">
+    <header className="timeline-heading">
+      <div>
+        <h1>State recovery timeline</h1>
+        <p className="sync-muted">Restore an earlier working version or resolve competing sessions. Existing local work is archived before replacement.</p>
+      </div>
+      <button className="sync-button" disabled={busy || online !== true} onClick={() => run(async () => { const result = await getStateHistory(); setRows(result); setMore(result.length === 50); })}>Refresh history</button>
+    </header>
     {error && <p role="alert" className="sync-error">{error}</p>}
     {online !== true && <p>Connect to the network to review and restore history.</p>}
     {review && <section className="sync-engine-panel">
@@ -52,11 +58,10 @@ export default function Timeline() {
       <button className="sync-button" disabled={busy} onClick={() => setReview(null)}>Cancel</button>
     </section>}
     {online === true && <div className="sync-session-list">
-      <button className="sync-button" disabled={busy} onClick={() => run(async () => { const result = await getStateHistory(); setRows(result); setMore(result.length === 50); })}>Refresh history</button>
       {rows.length === 0 && <p>No history loaded yet.</p>}
       {rows.map(row => { const session = parseRemoteSession(row); return <article className="sync-session" key={row.id}>
         <div className="sync-session-main"><h3>{session?.snapshot.state.document.title || "Legacy snapshot"}</h3>
-          <p>{row.device_id} · Revision {row.revision} · {row.reason}</p><p>{formatSyncTimestamp(Date.parse(row.recorded_at))}</p></div>
+          <p>{session?.snapshot.state.deviceName || "Unknown device"} · Revision {row.revision} · {row.reason}</p><details className="technical-details"><summary>Device ID</summary><p>{row.device_id}</p></details><p>{formatSyncTimestamp(Date.parse(row.recorded_at))}</p></div>
         <button className="sync-button" disabled={busy || !session} onClick={() => run(async () => setReview(await reviewRecovery(session)))}>Review version</button>
       </article>; })}
       {more && <button className="sync-button" disabled={busy} onClick={() => run(async () => { const result = await getStateHistory(rows.at(-1).id); setRows(old => [...old, ...result]); setMore(result.length === 50); })}>Load older versions</button>}

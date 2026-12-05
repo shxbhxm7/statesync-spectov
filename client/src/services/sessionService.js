@@ -1,7 +1,5 @@
 import { getDashboard } from "../api.js";
-
 import { getDeviceId } from "../state/deviceId.js";
-
 import { restoreSnapshot } from "../state/snapshot.js";
 
 import {
@@ -11,8 +9,8 @@ import {
 
 import { snapshotSchema } from "@statesync/shared/snapshotSchema.js";
 
-// Load a specific dashboard's working session
-export async function loadEditorSession(dashboardId) {
+// Restore local working state or load the saved dashboard.
+export async function loadEditorSession(dashboardId, { signal } = {}) {
   const local = await getLocalSnapshot(getDeviceId(), dashboardId);
 
   if (local) {
@@ -22,7 +20,7 @@ export async function loadEditorSession(dashboardId) {
     };
   }
 
-  const dashboard = await getDashboard(dashboardId);
+  const dashboard = await getDashboard(dashboardId, { signal });
 
   return {
     type: "LOAD_DASHBOARD",
@@ -30,12 +28,12 @@ export async function loadEditorSession(dashboardId) {
   };
 }
 
-// Retrieve all sessions belonging to the current device
+// Retrieve sessions belonging to the current device.
 export function getDeviceSessions() {
   return getLocalSnapshots(getDeviceId());
 }
 
-// Retrieve the latest valid resumable session
+// Retrieve the latest valid resumable session.
 export async function getLatestLocalSession() {
   const records = await getDeviceSessions();
 

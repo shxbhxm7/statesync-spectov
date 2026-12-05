@@ -1,0 +1,3 @@
+.main .timeline-page .timeline-heading { display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; }
+.timeline-heading > div { flex:1 1 280px; min-width:0; }
+.timeline-heading > .sync-button { flex:0 0 auto; width:auto; white-space:nowrap; margin:0; }

@@ -1,12 +1,14 @@
+import { lazy, Suspense } from "react";
+import LoadingSkeleton from "./components/LoadingSkeleton.jsx";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import SyncProvider from "./context/SyncProvider.jsx";
-import SyncCenter from "./pages/SyncCenter.jsx";
+const SyncCenter = lazy(() => import("./pages/SyncCenter.jsx"));
 import Sidebar from "./components/SideBar.jsx";
-import Home from "./pages/Home.jsx";
-import Editor from "./pages/Editor.jsx";
-import Timeline from "./pages/Timeline.jsx";
-import Devices from "./pages/Devices.jsx";
-import Settings from "./pages/Settings.jsx";
+const Home = lazy(() => import("./pages/Home.jsx"));
+const Editor = lazy(() => import("./pages/Editor.jsx"));
+const Timeline = lazy(() => import("./pages/Timeline.jsx"));
+const Devices = lazy(() => import("./pages/Devices.jsx"));
+const Settings = lazy(() => import("./pages/Settings.jsx"));
 
 export default function App() {
   return (
@@ -16,7 +18,7 @@ export default function App() {
           <Sidebar />
 
           <main className="main">
-            <Routes>
+            <Suspense fallback={<LoadingSkeleton />}><Routes>
               <Route path="/" element={<Home />} />
 
               <Route path="/dashboards" element={<Home />} />
@@ -34,7 +36,7 @@ export default function App() {
               <Route path="/settings" element={<Settings />} />
 
               <Route path="*" element={<Navigate to="/" replace />} />
-            </Routes>
+            </Routes></Suspense>
           </main>
         </div>
       </BrowserRouter>

@@ -12,13 +12,13 @@ export default function StepBar({ currentStep = 0 }) {
         <span
           key={step}
           className={`step ${
-            index === currentStep ? "step-active" : ""
+            index === currentStep ? "step-active" : index < currentStep ? "step-complete" : ""
           }`}
           aria-current={
             index === currentStep ? "step" : undefined
           }
         >
-          {index + 1} {step}
+          <span className="step-number">{index + 1}</span> {step}
           {index < currentStep && " ✓"}
         </span>
       ))}

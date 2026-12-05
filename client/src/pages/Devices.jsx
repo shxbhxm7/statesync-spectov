@@ -66,7 +66,7 @@ export default function Devices() {
   }
 
   return (
-    <section className="sync-center">
+    <section className="sync-center devices-page">
       <header className="sync-center-header">
         <div>
           <h1>Cross-device recovery</h1>
@@ -77,7 +77,7 @@ export default function Devices() {
       <div className="sync-engine-panel">
         <h2>This device: {getDeviceName()}</h2>
         <p role="status" className="sync-muted">{connected ? "Live updates connected" : "Live updates unavailable — manual refresh available"}</p>
-        <p className="sync-muted">Device ID: {getDeviceId()}</p>
+        <details className="technical-details"><summary>Device details</summary><p>Device ID: {getDeviceId()}</p></details>
         <p className="sync-muted">Remote recovery uses the last uploaded state. Existing local sessions are never replaced here. Review competing versions in the recovery timeline.</p>
         <button className="sync-button" onClick={() => navigate("/timeline")}>Open recovery timeline</button>
       </div>
@@ -93,9 +93,9 @@ export default function Devices() {
                 <article className="sync-session" key={JSON.stringify([snapshot.deviceId, snapshot.dashboardId])}>
                   <div className="sync-session-main">
                     <h3>{document.title || "Untitled dashboard"}</h3>
-                    <p className="sync-muted">{deviceName} · {snapshot.deviceId} · Revision {revision} · {connected ? (deviceIds.includes(snapshot.deviceId) ? "Recently connected" : "Not connected to Devices page") : "Presence unknown"}</p>
+                    <p className="sync-muted">{deviceName} · Revision {revision} · {connected ? (deviceIds.includes(snapshot.deviceId) ? "Recently connected" : "Not connected to Devices page") : "Presence unknown"}</p>
                     <p>{WORKFLOW_STEPS[workflow.step]} · {document.unsavedChanges} unsaved changes · {document.widgets.length} widgets</p>
-                    <p className="sync-muted">Scroll: {Math.round(ui.scrollPosition)} px · Uploaded: {formatSyncTimestamp(Date.parse(updatedAt))}</p>
+                    <p className="sync-muted">Uploaded: {formatSyncTimestamp(Date.parse(updatedAt))}</p><details className="technical-details"><summary>Technical details</summary><p>Device ID: {snapshot.deviceId} · Scroll: {Math.round(ui.scrollPosition)} px</p></details>
                     {dashboardVersion !== document.baseVersion && <p className="sync-error">Saved dashboard version differs from this session. Saving may require conflict resolution.</p>}
                   </div>
                   <button className="sync-button sync-button-primary" type="button" disabled={busy} onClick={() => resume(session)}>Resume on this device</button>
