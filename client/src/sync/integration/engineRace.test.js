@@ -1,14 +1,14 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { clearSnapshotDatabase } from "../../test/clearSnapshotDatabase.js";
 
 import { makeSnapshot } from "../../test/snapshotFixture.js";
 
-import { createManualClock } from "../../test/manualClock.js";
-
-import { createControlledTransport } from "../../test/controlledTransport.js";
-
-import { createMockLockManager } from "../../test/mockLockManager.js";
+import {
+  createHarness,
+  networkError,
+  TEST_NOW as NOW,
+} from "../../test/syncEngineHarness.js";
 
 import {
   saveLocalSnapshot,
@@ -19,29 +19,13 @@ import { SYNC_STATUS } from "../../storage/syncStatus.js";
 
 import { getSnapshotIdentity } from "../../storage/snapshotIdentity.js";
 
-import { getReadySnapshots, getNextRetryAt } from "../../storage/syncQueue.js";
-
 import { ApiError, API_ERROR } from "../../errors/ApiError.js";
-
-import { createSyncEngine } from "../SyncEngine.js";
-
-import { createSyncLock } from "../syncLock.js";
-
-import { createSyncChannel } from "../syncChannel.js";
-
-import { processSnapshot } from "../processSnapshot.js";
 
 import { ENGINE_CONFIG, ENGINE_STATUS } from "../syncEngineConfig.js";
 
 import { SYNC_RESULT } from "../syncResult.js";
 
-const NOW = 10_000;
-
 const DEVICE_ID = "engine-race-device";
-
-// --------------------------------------------------
-// Shared snapshot helpers
-// --------------------------------------------------
 
 function saveRevision(overrides = {}) {
   return saveLocalSnapshot(
@@ -57,129 +41,9 @@ function readCurrent(dashboardId = 1) {
   return getLocalSnapshot(DEVICE_ID, dashboardId);
 }
 
-function networkError() {
-  return new ApiError("Network unavailable", {
-    code: API_ERROR.NETWORK,
-  });
-}
-
 // --------------------------------------------------
 // Integration harness
 // --------------------------------------------------
-
-function createHarness() {
-  const timer = createManualClock(NOW);
-
-  const controlled = createControlledTransport();
-
-  const eventTarget = new EventTarget();
-
-  const activeProcesses = new Set();
-
-  let online = true;
-
-  const readReady = vi.fn(getReadySnapshots);
-
-  const readNextRetry = vi.fn(getNextRetryAt);
-
-  const processRecord = vi.fn((record, options) => {
-    const task = processSnapshot(record, {
-      ...options,
-
-      transport: controlled.transport,
-
-      random: () => 1,
-    });
-
-    activeProcesses.add(task);
-
-    task.then(
-      () => activeProcesses.delete(task),
-      () => activeProcesses.delete(task),
-    );
-
-    return task;
-  });
-
-  const engine = createSyncEngine({
-    readReady,
-
-    readNextRetry,
-
-    processRecord,
-
-    syncLock: createSyncLock({
-      lockManager: createMockLockManager(),
-    }),
-
-    syncChannel: createSyncChannel({
-      Channel: null,
-    }),
-
-    isOnline: () => online,
-
-    eventTarget,
-
-    clock: timer.clock,
-
-    setTimer: timer.setTimer,
-
-    clearTimer: timer.clearTimer,
-  });
-
-  function setOnline(value) {
-    if (online === value) {
-      return;
-    }
-
-    online = value;
-
-    eventTarget.dispatchEvent(new Event(value ? "online" : "offline"));
-  }
-
-  async function advanceAndFlush(duration) {
-    timer.advanceBy(duration);
-
-    return engine.flush();
-  }
-
-  async function dispose() {
-    // Capture the active run before stopping.
-    const completion = engine.getState().running ? engine.flush() : null;
-
-    engine.stop();
-
-    controlled.close();
-
-    if (completion) {
-      await completion;
-    }
-
-    await Promise.allSettled([...activeProcesses]);
-
-    timer.clear();
-  }
-
-  return {
-    engine,
-
-    timer,
-
-    controlled,
-
-    processRecord,
-
-    readReady,
-
-    readNextRetry,
-
-    setOnline,
-
-    advanceAndFlush,
-
-    dispose,
-  };
-}
 
 // --------------------------------------------------
 // Database and engine lifecycle
