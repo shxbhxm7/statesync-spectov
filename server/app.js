@@ -19,7 +19,7 @@ const isId = (value) => /^\d+$/.test(String(value));
 
 const cleanTitle = (value) => (typeof value === "string" ? value.trim() : "");
 
-export function createApp(pool) {
+export function createApp(pool, { onSnapshotSaved = () => {} } = {}) {
   const app = express();
 
   app.use(cors());
@@ -237,6 +237,7 @@ export function createApp(pool) {
         });
       }
 
+      try { onSnapshotSaved(); } catch (error) { console.warn("Snapshot notification failed:", error.message); }
       return res.json(result.snapshot);
     }),
   );
