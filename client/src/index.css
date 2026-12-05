@@ -1190,3 +1190,15 @@ button.back-link {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+/* Dashboard actions and widget thumbnails */
+.dashboard-card-link { display: block; color: inherit; text-decoration: none; }
+.dashboard-delete { align-self: flex-end; display: inline-flex; align-items: center; gap: 6px; padding: 7px 10px; margin-top: auto; border: 1px solid #fecaca; border-radius: 7px; background: #fff; color: #b91c1c; font-size: 12px; cursor: pointer; }
+.dashboard-delete:hover:not(:disabled) { background: #fef2f2; }
+.dashboard-delete:disabled { opacity: .5; cursor: not-allowed; }
+.dashboard-delete:focus-visible, .dashboard-card-link:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+.widget-thumbnail { display: block; width: 100%; height: auto; }
+.widget-toolbar button { display: flex; flex-direction: column; gap: 8px; background: #fff; border-color: var(--border); }
+.widget-add-label { display: flex; justify-content: space-between; align-items: center; width: 100%; }
+.widget-preview { flex-direction: column; gap: 6px; background: #fff; }
+.widget-sample-label { font-size: 10px; color: var(--muted); }

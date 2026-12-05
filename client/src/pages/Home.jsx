@@ -5,8 +5,9 @@ import ResumeCard from "../components/ResumeCard.jsx";
 import DashboardCard from "../components/DashboardCard.jsx";
 import DeviceList from "../components/DeviceList.jsx";
 
-import { getDashboards, createDashboard, getDevices } from "../api.js";
+import { getDashboards, createDashboard, getDevices, deleteDashboard } from "../api.js";
 
+import { deleteDashboardSnapshots } from "../storage/snapshotStorage.js";
 import { useLatestLocalSession } from "../hooks/useLatestLocalSession.js";
 
 export default function Home() {
@@ -18,6 +19,7 @@ export default function Home() {
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
+  const [deleting, setDeleting] = useState(null);
 
   const [error, setError] = useState("");
   const [deviceError, setDeviceError] = useState("");
@@ -111,6 +113,26 @@ export default function Home() {
     }
   }
 
+  async function handleDeleteDashboard(dashboard) {
+    if (!online || deleting !== null) return;
+    if (!window.confirm(`Permanently delete "${dashboard.title}" and its server recovery history? This cannot be undone.`)) return;
+    setDeleting(dashboard.id);
+    setError("");
+    try {
+      await deleteDashboard(dashboard.id);
+      setDashboards(previous => previous.filter(item => item.id !== dashboard.id));
+      try {
+        await deleteDashboardSnapshots(dashboard.id);
+      } catch (cause) {
+        setError(`Dashboard deleted on server, but local cleanup failed: ${cause.message}`);
+      }
+    } catch (cause) {
+      setError(cause.message);
+    } finally {
+      setDeleting(null);
+    }
+  }
+
   // Filter saved dashboards
   const searchQuery = search.trim().toLowerCase();
 
@@ -166,6 +188,9 @@ export default function Home() {
             key={dashboard.id}
             dashboard={dashboard}
             index={index}
+            onDelete={handleDeleteDashboard}
+            deleteDisabled={!online || deleting !== null}
+            deleting={deleting === dashboard.id}
           />
         ))}
       </div>

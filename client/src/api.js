@@ -36,6 +36,10 @@ export function updateDashboard(id, data, options) {
   );
 }
 
+export function deleteDashboard(id, options) {
+  return request(`/dashboards/${id}`, { ...options, method: "DELETE" });
+}
+
 // Working-state API
 
 export function saveState(data, options) {

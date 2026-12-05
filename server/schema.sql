@@ -9,7 +9,7 @@ CREATE TABLE dashboards (
 CREATE TABLE state_snapshots (
     id SERIAL PRIMARY KEY,
     device_id TEXT NOT NULL,
-    dashboard_id INTEGER REFERENCES dashboards(id),
+    dashboard_id INTEGER REFERENCES dashboards(id) ON DELETE CASCADE,
     state JSONB NOT NULL,
     revision INTEGER NOT NULL DEFAULT 0,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),

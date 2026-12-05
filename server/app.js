@@ -107,6 +107,17 @@ export function createApp(pool, { onSnapshotSaved = () => {} } = {}) {
     }),
   );
 
+  // Delete dashboard and dependent server snapshots atomically via foreign keys.
+  app.delete("/api/dashboards/:id", wrap(async (req, res) => {
+    const id = Number(req.params.id);
+    if (!isId(req.params.id) || !Number.isInteger(id) || id < 1 || id > 2147483647) {
+      return res.status(400).json({ error: "Invalid dashboard ID" });
+    }
+    await pool.query("DELETE FROM dashboards WHERE id = $1", [id]);
+    try { onSnapshotSaved(); } catch (error) { console.warn("Snapshot notification failed:", error.message); }
+    return res.json({ ok: true });
+  }));
+
   // Update a dashboard with version checking
   app.put(
     "/api/dashboards/:id",

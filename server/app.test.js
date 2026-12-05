@@ -992,3 +992,19 @@ describe("Snapshot revision protection", () => {
     expect(latest.state).toEqual(submissions[highestIndex].state);
   });
 });
+
+
+describe("Dashboard deletion", () => {
+  it("removes dashboard, snapshots and history; repeated deletion is safe", async () => {
+    const dashboard = await makeDashboard("Delete me");
+    await db.query("INSERT INTO state_snapshots(device_id,dashboard_id,state,revision) VALUES ($1,$2,$3,1)", ["delete-test", dashboard.id, JSON.stringify({})]);
+    expect((await request(app).delete(`/api/dashboards/${dashboard.id}`)).status).toBe(200);
+    expect((await request(app).get(`/api/dashboards/${dashboard.id}`)).status).toBe(404);
+    expect((await db.query("SELECT * FROM state_snapshots WHERE dashboard_id=$1", [dashboard.id])).rows).toHaveLength(0);
+    expect((await db.query("SELECT * FROM snapshot_history WHERE dashboard_id=$1", [dashboard.id])).rows).toHaveLength(0);
+    expect((await request(app).delete(`/api/dashboards/${dashboard.id}`)).status).toBe(200);
+  });
+  it("rejects invalid IDs", async () => {
+    expect((await request(app).delete("/api/dashboards/abc")).status).toBe(400);
+  });
+});
