@@ -1,6 +1,6 @@
 import { acknowledgeSnapshot } from "./syncQueue.js";
 
-import { getSnapshotIdentity } from "./snapshotIdentity.js";
+import { getSnapshotIdentity, matchesSnapshotIdentity } from "./snapshotIdentity.js";
 
 import { db } from "./database.js";
 
@@ -12,7 +12,7 @@ import { allocateNextRevision } from "./revisionCounter.js";
 
 export { SYNC_STATUS };
 
-export async function saveLocalSnapshot(snapshot, { requireAbsent = false } = {}) {
+export async function saveLocalSnapshot(snapshot, { requireAbsent = false, expectedIdentity, revisionFloor = 0 } = {}) {
   const validated = snapshotSchema.parse(snapshot);
 
   const { deviceId, dashboardId } = validated;
@@ -26,6 +26,16 @@ export async function saveLocalSnapshot(snapshot, { requireAbsent = false } = {}
         throw new Error("Local working state already exists. Resume it instead; conflict resolution is not yet available.");
       }
 
+      if (expectedIdentity) {
+        const current = await db.snapshots.get([deviceId, dashboardId]);
+        if (!matchesSnapshotIdentity(current, expectedIdentity)) throw new Error("Local session changed. Review it again.");
+      }
+      if (revisionFloor > 0) {
+        const counter = await db.revisionCounters.get([deviceId, dashboardId]);
+        if (revisionFloor > (counter?.lastRevision ?? 0)) {
+          await db.revisionCounters.put({ deviceId, dashboardId, lastRevision: revisionFloor });
+        }
+      }
       const revision = await allocateNextRevision(
         transaction,
         deviceId,

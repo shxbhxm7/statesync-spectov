@@ -60,3 +60,10 @@ export function getStateSessions(options) {
 export function getDevices(options) {
   return request("/devices", options);
 }
+
+export function getStateHistory(before, options) {
+  return request(`/state/history${before ? `?before=${encodeURIComponent(before)}` : ""}`, options);
+}
+export function preserveState(data, options) {
+  return sendJson("/state/history", "POST", data, options);
+}

@@ -301,6 +301,30 @@ export function createApp(pool, { onSnapshotSaved = () => {} } = {}) {
     }),
   );
 
+  // Durable recovery history, including explicitly preserved local branches.
+  app.get("/api/state/history", wrap(async (req, res) => {
+    const before = req.query.before ?? "9223372036854775807";
+    if (typeof before !== "string" || !/^\d{1,19}$/.test(before) || BigInt(before) > 9223372036854775807n) {
+      return res.status(400).json({ error: "Invalid history cursor" });
+    }
+    const { rows } = await pool.query(`SELECT h.id::text AS id, h.device_id, h.dashboard_id, h.state, h.revision, h.reason, h.recorded_at, d.version AS dashboard_version
+      FROM snapshot_history h JOIN dashboards d ON d.id=h.dashboard_id
+      WHERE h.id < $1::bigint ORDER BY h.id DESC LIMIT 50`, [before]);
+    res.json(rows.map(row => ({ ...row, id: String(row.id) })));
+  }));
+
+  app.post("/api/state/history", wrap(async (req, res) => {
+    const { deviceId, dashboardId, state, revision } = req.body ?? {};
+    const parsed = snapshotSchema.safeParse({ deviceId, dashboardId, state,
+      schemaVersion: state?.schemaVersion, snapshotId: state?.snapshotId });
+    if (!parsed.success || !isValidSnapshotRevision(revision)) {
+      return res.status(400).json({ error: "Invalid recovery snapshot" });
+    }
+    await pool.query(`INSERT INTO snapshot_history(device_id,dashboard_id,state,revision,reason)
+      VALUES ($1,$2,$3::jsonb,$4,'preserved')`, [deviceId,dashboardId,JSON.stringify(state),revision]);
+    res.status(201).json({ preserved: true });
+  }));
+
   // Global error handler
   app.use((err, req, res, next) => {
     if (err.type === "entity.parse.failed") {

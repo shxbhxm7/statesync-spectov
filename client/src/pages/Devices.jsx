@@ -78,7 +78,8 @@ export default function Devices() {
         <h2>This device: {getDeviceName()}</h2>
         <p role="status" className="sync-muted">{connected ? "Live updates connected" : "Live updates unavailable — manual refresh available"}</p>
         <p className="sync-muted">Device ID: {getDeviceId()}</p>
-        <p className="sync-muted">Remote recovery uses the last uploaded state. Existing local sessions are never replaced here.</p>
+        <p className="sync-muted">Remote recovery uses the last uploaded state. Existing local sessions are never replaced here. Review competing versions in the recovery timeline.</p>
+        <button className="sync-button" onClick={() => navigate("/timeline")}>Open recovery timeline</button>
       </div>
       <section className="sync-session-section" style={{ marginTop: 24 }}>
         <h2>Sessions from other devices</h2>
