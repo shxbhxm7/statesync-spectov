@@ -6,8 +6,8 @@ const PRESENCE = 'statesync:presence:v1';
 const TTL = 45_000;
 const INTERVAL = 15_000;
 
-export function createRealtimeHub(server, { redisUrl = process.env.REDIS_URL } = {}) {
-  const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 1024 });
+export function createRealtimeHub(server, { redisUrl = process.env.REDIS_URL, verifySocket } = {}) {
+  const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 1024, ...(verifySocket ? { verifyClient: ({ req }) => verifySocket(req) } : {}) });
   const local = new Map();
   const publisher = redisUrl ? createClient({ url: redisUrl, disableOfflineQueue: true }) : null;
   const subscriber = publisher?.duplicate();
