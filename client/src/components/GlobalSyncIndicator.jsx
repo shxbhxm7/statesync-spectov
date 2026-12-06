@@ -1,6 +1,6 @@
 import { useSyncState, useSyncQueue } from "../hooks/useSync.js";
 
-import { getEnginePresentation } from "../sync/syncPresentation.js";
+import { getEnginePresentation, getNetworkPresentation } from "../sync/syncPresentation.js";
 
 import "../styles/syncCenter.css";
 
@@ -11,15 +11,7 @@ export default function GlobalSyncIndicator() {
 
   const presentation = getEnginePresentation(engine.status);
 
-  const networkLabel =
-    engine.online === null
-      ? "Checking connection"
-      : engine.online
-        ? "Online"
-        : "Offline";
-
-  const networkColor =
-    engine.online === null ? "#a3a3a3" : engine.online ? "#4ade80" : "#fbbf24";
+  const network = getNetworkPresentation(engine.online);
 
   const queueLabel = error
     ? "Queue status unavailable"
@@ -33,10 +25,10 @@ export default function GlobalSyncIndicator() {
 
   return (
     <div className="sync-sidebar-indicator" role="status">
-      <div className="sync-status-indicator" style={{ color: networkColor }}>
+      <div className="sync-status-indicator" style={{ color: network.color }}>
         <span className="sync-status-dot" aria-hidden="true" />
 
-        {networkLabel}
+        {network.label}
       </div>
 
       <span className="sync-muted">{presentation.label}</span>

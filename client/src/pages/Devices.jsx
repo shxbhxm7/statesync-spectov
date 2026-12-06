@@ -5,6 +5,7 @@ import { WORKFLOW_STEPS } from "@statesync/shared/snapshotSchema.js";
 import { listRemoteSessions, restoreRemoteSession } from "../services/remoteSessionService.js";
 import { useSyncActions, useSyncState } from "../hooks/useSync.js";
 import { getDeviceId, getDeviceName } from "../state/deviceId.js";
+import { formatRelativeTime } from "../utils/formatRelativeTime.js";
 import { formatSyncTimestamp } from "../sync/syncPresentation.js";
 import "../styles/syncCenter.css";
 
@@ -79,7 +80,7 @@ export default function Devices() {
         <p role="status" className="sync-muted">{connected ? "Live updates connected" : "Live updates unavailable — manual refresh available"}</p>
         <details className="technical-details"><summary>Device details</summary><p>Device ID: {getDeviceId()}</p></details>
         <p className="sync-muted">Remote recovery uses the last uploaded state. Existing local sessions are never replaced here. Review competing versions in the recovery timeline.</p>
-        <button className="sync-button" onClick={() => navigate("/timeline")}>Open recovery timeline</button>
+        <div className="device-actions"><button className="sync-button" onClick={() => navigate("/timeline")}>Open recovery timeline</button><button className="sync-button" onClick={() => navigate("/settings")}>Pair another device</button></div>
       </div>
       <section className="sync-session-section" style={{ marginTop: 24 }}>
         <h2>Sessions from other devices</h2>
@@ -95,7 +96,7 @@ export default function Devices() {
                     <h3>{document.title || "Untitled dashboard"}</h3>
                     <p className="sync-muted">{deviceName} · Revision {revision} · {connected ? (deviceIds.includes(snapshot.deviceId) ? "Recently connected" : "Not connected to Devices page") : "Presence unknown"}</p>
                     <p>{WORKFLOW_STEPS[workflow.step]} · {document.unsavedChanges} unsaved changes · {document.widgets.length} widgets</p>
-                    <p className="sync-muted">Uploaded: {formatSyncTimestamp(Date.parse(updatedAt))}</p><details className="technical-details"><summary>Technical details</summary><p>Device ID: {snapshot.deviceId} · Scroll: {Math.round(ui.scrollPosition)} px</p></details>
+                    <p className="sync-muted">Uploaded: <time dateTime={updatedAt} title={formatSyncTimestamp(Date.parse(updatedAt))}>{formatRelativeTime(updatedAt)}</time> · {formatSyncTimestamp(Date.parse(updatedAt))}</p><details className="technical-details"><summary>Technical details</summary><p>Device ID: {snapshot.deviceId} · Scroll: {Math.round(ui.scrollPosition)} px</p></details>
                     {dashboardVersion !== document.baseVersion && <p className="sync-error">Saved dashboard version differs from this session. Saving may require conflict resolution.</p>}
                   </div>
                   <button className="sync-button sync-button-primary" type="button" disabled={busy} onClick={() => resume(session)}>Resume on this device</button>

@@ -1,3 +1,4 @@
+import StateInspector from "../components/StateInspector.jsx";
 import LoadingSkeleton from "../components/LoadingSkeleton.jsx";
 import { useEffect, useReducer, useState, useRef } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
@@ -374,6 +375,8 @@ export default function Editor() {
           </button>
         </div>
       </div>
+
+      <StateInspector capture={capture} />
 
       <WorkingTools state={state} dispatch={dispatch} disabled={isBusy} />
 

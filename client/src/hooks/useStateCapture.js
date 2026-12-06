@@ -237,6 +237,8 @@ export function useStateCapture(state, enabled) {
   return {
     status,
     error,
+    // Expose only the matching durable record for read-only presentation.
+    persistedRecord: enabled && captureIsCurrent && !observationError && record?.snapshot?.snapshotId === capture.record?.snapshot?.snapshotId && record?.dashboardId === state.dashboardId ? record : null,
     flush,
     retry,
   };

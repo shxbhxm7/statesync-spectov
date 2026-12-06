@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
+import { CAPTURE_STATUS } from "../state/captureStatus.js";
 
 import { SYNC_STATUS } from "../storage/syncStatus.js";
 
 import { ENGINE_STATUS } from "./syncEngineConfig.js";
 
 import {
+  getCapturePresentation,
+  getNetworkPresentation,
   getSessionPresentation,
   getEnginePresentation,
   canRetrySession,
@@ -69,5 +72,17 @@ describe("Synchronization presentation", () => {
     expect(formatSyncTimestamp(timestamp)).toBe(
       new Date(timestamp).toLocaleString(),
     );
+  });
+});
+
+describe("Capture and network presentation", () => {
+  it.each(Object.values(CAPTURE_STATUS))("recognizes capture status %s", status => {
+    expect(getCapturePresentation(status).label).not.toBe("Unknown");
+  });
+  it("rejects inherited status keys", () => {
+    expect(getCapturePresentation("constructor").label).toBe("Unknown");
+  });
+  it.each([[true, "Online"], [false, "Offline"], [null, "Checking connection"]])("formats network %s", (online, label) => {
+    expect(getNetworkPresentation(online).label).toBe(label);
   });
 });
