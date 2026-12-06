@@ -1,0 +1,36 @@
+/* Final responsive and keyboard safeguards; preserve desktop design. */
+.skip-link { position: fixed; top: 8px; left: 8px; z-index: 2000; transform: translateY(-150%); padding: 12px 16px; background: #fff; color: #111; border-radius: 6px; }
+.skip-link:focus { transform: none; }
+.layout :is(a, button, input, select, textarea, summary):focus-visible { outline: 2px solid #60a5fa; outline-offset: 3px; }
+.main .resume-card :is(a, button):focus-visible { outline: 2px solid #1d4ed8; outline-offset: 3px; }
+.main :is(.error-message, .device-error) { overflow-wrap: anywhere; }
+.main :is(.error-message, .device-error) > button { display: block; margin-top: 12px; }
+.main :is(.dashboard-title, .resume-title, .widget-header h3, .sync-session-main, .captured-row dd) { overflow-wrap: anywhere; min-width: 0; }
+.main :is(.snapshot-details, pre) { max-width: 100%; overflow: auto; }
+.sidebar { overflow-y: auto; }
+@media (max-width: 1024px) {
+  .main .editor-layout { grid-template-columns: minmax(0, 1fr); }
+  .main .resume-card { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 768px) {
+  .layout .sidebar { position: static; width: 100%; overflow: visible; }
+  .layout .main { margin-left: 0; width: 100%; min-width: 0; }
+  .sidebar .nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .sidebar .nav a { min-height: 44px; min-width: 0; overflow-wrap: anywhere; }
+  .sidebar .nav svg { flex-shrink: 0; }
+  .main :is(.home-grid, .editor-layout, .editor-widget-grid, .working-tools-grid) { grid-template-columns: minmax(0, 1fr); }
+  .main :is(.editor-header, .editor-header-actions, .workflow-actions, .timeline-heading, .sync-session) { flex-wrap: wrap; }
+  .main :is(.editor-heading, .editor-title-input, .sync-session-main, .sync-filter) { min-width: 0; max-width: 100%; }
+  .main .step-bar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .main .step { min-width: 0; white-space: normal; }
+  .main :is(.primary-button, .secondary-button, .sync-button, .resume-button, .capture-button) { min-height: 44px; max-width: 100%; white-space: normal; }
+  .main .sync-center { padding: 0; }
+  .main .create-dashboard-dialog { max-width: calc(100% - 24px); max-height: calc(100% - 24px); overflow: auto; }
+}
+@media (max-width: 480px) {
+  .sidebar .nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .main .dashboard-grid { grid-template-columns: minmax(0, 1fr); }
+  .main .captured-row { flex-wrap: wrap; gap: 4px; }
+  .main .working-tools .calculation-row { gap: 8px; }
+  .main .sync-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

@@ -19,7 +19,7 @@ export default function GlobalSyncIndicator() {
         : "Offline";
 
   const networkColor =
-    engine.online === null ? "#64748b" : engine.online ? "#16a34a" : "#d97706";
+    engine.online === null ? "#a3a3a3" : engine.online ? "#4ade80" : "#fbbf24";
 
   const queueLabel = error
     ? "Queue status unavailable"

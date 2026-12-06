@@ -8,6 +8,7 @@ import ResumeCard from "../components/ResumeCard.jsx";
 import DashboardCard from "../components/DashboardCard.jsx";
 import DeviceList from "../components/DeviceList.jsx";
 
+import { describeLoadError } from "../utils/describeLoadError.js";
 import { getDashboards, createDashboard, getDevices, deleteDashboard } from "../api.js";
 
 import { deleteDashboardSnapshots } from "../storage/snapshotStorage.js";
@@ -21,6 +22,7 @@ export default function Home() {
 
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
+  const [reload, setReload] = useState(0);
   const [creating, setCreating] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const [createError, setCreateError] = useState("");
@@ -54,6 +56,7 @@ export default function Home() {
   // Load remote resources independently
   useEffect(() => {
     let active = true;
+    const controller = new AbortController();
 
     async function loadResources() {
       if (!online) {
@@ -65,34 +68,25 @@ export default function Home() {
       setError("");
       setDeviceError("");
 
-      const [dashboardResult, deviceResult] = await Promise.allSettled([
-        getDashboards(),
-        getDevices(),
+      // Let the dashboard list render without waiting for device discovery.
+      await Promise.allSettled([
+        getDashboards({ signal: controller.signal })
+          .then(value => { if (active) setDashboards(value); })
+          .catch(cause => { if (active) setError(describeLoadError(cause)); })
+          .finally(() => { if (active) setLoading(false); }),
+        getDevices({ signal: controller.signal })
+          .then(value => { if (active) setDevices(value); })
+          .catch(cause => { if (active) setDeviceError(describeLoadError(cause)); }),
       ]);
-
-      if (!active) return;
-
-      if (dashboardResult.status === "fulfilled") {
-        setDashboards(dashboardResult.value);
-      } else {
-        setError(dashboardResult.reason.message);
-      }
-
-      if (deviceResult.status === "fulfilled") {
-        setDevices(deviceResult.value);
-      } else {
-        setDeviceError(deviceResult.reason.message);
-      }
-
-      setLoading(false);
     }
 
     void loadResources();
 
     return () => {
       active = false;
+      controller.abort();
     };
-  }, [online]);
+  }, [online, reload]);
 
   // Create a new dashboard
   async function handleCreateDashboard(title) {
@@ -144,7 +138,7 @@ export default function Home() {
     dashboard.title.toLowerCase().includes(searchQuery),
   );
 
-  const connectionLabel = online ? "Online" : "Offline mode";
+  const connectionLabel = !online ? "Offline mode" : error || deviceError ? "Connection issue" : "Online";
 
   function renderResumeSection() {
     if (resumeLoading) {
@@ -165,7 +159,7 @@ export default function Home() {
   }
 
   function renderDashboards() {
-    if (loading) {
+    if (loading && dashboards.length === 0) {
       return <LoadingSkeleton kind="cards" />;
     }
 
@@ -247,6 +241,7 @@ export default function Home() {
       {error && online && (
         <div className="error-message" role="alert">
           {error}
+          <button type="button" className="secondary-button" disabled={loading} onClick={() => setReload(value => value + 1)}>Retry loading</button>
         </div>
       )}
 
@@ -261,9 +256,10 @@ export default function Home() {
           <DeviceList devices={devices} />
 
           {deviceError && online && (
-            <p className="device-error" role="alert">
-              Unable to load saved devices.
-            </p>
+            <div className="device-error" role="alert">
+              Unable to load saved devices. {deviceError}
+              <button type="button" className="secondary-button" disabled={loading} onClick={() => setReload(value => value + 1)}>Retry loading devices</button>
+            </div>
           )}
         </div>
       </div>
