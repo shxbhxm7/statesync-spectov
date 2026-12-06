@@ -15,3 +15,9 @@ export async function discoverEntry() {
   const entry = await response.json(); rememberEntry(entry); return entry;
 }
 export function enterWorkspace(entry) { rememberEntry(entry); location.replace('/'); }
+
+export async function leaveWorkspace() {
+  await authRequest('logout', {});
+  sessionStorage.removeItem(KEY);
+  location.replace('/');
+}

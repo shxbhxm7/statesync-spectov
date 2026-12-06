@@ -15,7 +15,7 @@ export function createWorkspaceAccess({ sessions, origin, enabled = false, priva
     app.get('/api/auth/session', async (req,res) => {
       const id = await resolveWorkspace(req);
       const hasDemo = (req.headers?.cookie || '').split(';').some(s => s.trim().startsWith('__Host-statesync_workspace='));
-      const isPrivate = !hasDemo && privateAccess?.authorized(req);
+      const isPrivate = !hasDemo && privateAccess?.authorized(req, { cookieOnly: true });
       res.json({workspaceId:id || (isPrivate ? privateId : null), kind:id?'demo':isPrivate?'private':null, enabled});
     });
     // Public creation and pairing remain disabled until quotas and workspace-scoped browser storage are ready.
@@ -49,6 +49,7 @@ export function createWorkspaceAccess({ sessions, origin, enabled = false, priva
     }));
     app.post('/api/auth/logout', (_req,res) => {
       res.append('Set-Cookie','__Host-statesync_workspace=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0');
+      res.append('Set-Cookie','__Host-statesync_demo=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0');
       res.sendStatus(204);
     });
   }

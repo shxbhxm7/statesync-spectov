@@ -9,9 +9,9 @@ export function createDemoAccess({ password, origin, now = Date.now }) {
   const expectedOrigin = new URL(origin).origin;
   if (!expectedOrigin.startsWith('https://')) throw new Error('Demo origin must use HTTPS');
   const sign = expiry => createHmac('sha256', password).update(`statesync-demo:${expiry}`).digest('hex');
-  function authorized(req) {
+  function authorized(req, { cookieOnly = false } = {}) {
     const basic = req.headers.authorization;
-    if (typeof basic === 'string' && basic.startsWith('Basic ')) {
+    if (!cookieOnly && typeof basic === 'string' && basic.startsWith('Basic ')) {
       if (equal(Buffer.from(basic.slice(6), 'base64').toString('utf8'), `demo:${password}`)) return true;
     }
     const token = (req.headers.cookie || '').split(';').map(x => x.trim()).find(x => x.startsWith(`${COOKIE}=`))?.slice(COOKIE.length + 1);

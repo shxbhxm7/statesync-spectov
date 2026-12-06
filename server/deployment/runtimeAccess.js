@@ -5,7 +5,7 @@ export function createRuntimeAccess({ sessions, privateAccess, privateId, origin
   const resolveWorkspace = async req => {
     const hasDemo = (req.headers.cookie || '').split(';').some(s => s.trim().startsWith('__Host-statesync_workspace='));
     if (hasDemo) return sessions.resolve(req);
-    return privateAccess.authorized(req) ? privateId : null;
+    return privateAccess.authorized(req, { cookieOnly: true }) ? privateId : null;
   };
   return {
     async resolveWorkspace(req) {

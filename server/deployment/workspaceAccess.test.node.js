@@ -15,3 +15,5 @@ test('enabled demo issues cookie and returns identity',async()=>{const {routes,r
 test('pairing requires a session',async()=>{const {routes,res}=fixture(true);await routes.get('/api/auth/pair')({},res);assert.equal(res.statusCode,401)});
 test('cross origin writes rejected',async()=>{const {access,res}=fixture(true);await access.middleware({method:'POST',headers:{origin:'https://evil.com'}},res,()=>assert.fail());assert.equal(res.statusCode,403)});
 test('invalid pairing code rejected',async()=>{const {routes,res}=fixture(true);await routes.get('/api/auth/join')({body:{code:'bad'}},res);assert.equal(res.statusCode,400)});
+
+test('logout expires both authentication cookies',async()=>{const {routes,res}=fixture(true);const cookies=[];res.append=(_key,value)=>{cookies.push(value);return res};await routes.get('/api/auth/logout')({},res);assert.equal(res.statusCode,204);assert.equal(cookies.length,2);assert.ok(cookies.every(c=>c.includes('Max-Age=0')));assert.ok(cookies.some(c=>c.startsWith('__Host-statesync_demo=')));assert.ok(cookies.some(c=>c.startsWith('__Host-statesync_workspace=')));});
