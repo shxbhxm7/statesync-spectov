@@ -1,0 +1,8 @@
+import { useState } from 'react';
+import { authRequest, enterWorkspace } from '../workspaceEntry.js';
+import './welcome.css';
+export default function Welcome({enabled}) {
+  const [code,setCode]=useState(''); const [password,setPassword]=useState(''); const [busy,setBusy]=useState(false); const [error,setError]=useState('');
+  async function run(action,body) { setBusy(true);setError('');try { enterWorkspace(await authRequest(action,body)); } catch(e) {setError(e.message);setBusy(false);} }
+  return <main className="entry-page"><section className="entry-card"><p className="entry-brand">STATESYNC / LIVE DEMO</p><h1>Pick up exactly where you left off.</h1><p>Recover unsaved work, continue across devices and keep editing offline.</p><button disabled={busy||!enabled} onClick={()=>run('demo',{})}>Launch Live Demo →</button><small>{enabled?'No registration required. Demo workspaces expire after 48 hours.':'Public demo is not enabled yet.'}</small><form onSubmit={e=>{e.preventDefault();run('join',{code:code.trim().toLowerCase()});}}><label htmlFor="pair-code">Join another device</label><input id="pair-code" value={code} onChange={e=>setCode(e.target.value)} required maxLength={12} placeholder="12-character pairing code"/><button disabled={busy||!enabled}>Join workspace</button></form><details><summary>Private access</summary><form onSubmit={e=>{e.preventDefault();run('private',{password});}}><label htmlFor="private-password">Password</label><input id="private-password" type="password" autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)}/><button disabled={busy}>Sign in</button></form></details>{error&&<p role="alert">{error}</p>}</section></main>;
+}

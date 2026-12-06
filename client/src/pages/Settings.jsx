@@ -1,3 +1,5 @@
+import { authRequest } from "../workspaceEntry.js";
+import { workspace } from "../state/workspaceScope.js";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { getDeviceId, getDeviceName } from "../state/deviceId.js";
@@ -7,6 +9,9 @@ import "../styles/syncCenter.css";
 import "../styles/settings.css";
 
 export default function Settings() {
+  const [pairCode, setPairCode] = useState("");
+  const [pairError, setPairError] = useState("");
+  async function pair() { try { setPairError(""); setPairCode((await authRequest("pair", {}, workspace.id)).code); } catch(e) { setPairError(e.message); } }
   const [name, setName] = useState(getDeviceName);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -49,6 +54,7 @@ export default function Settings() {
         </dl>
         <div className="settings-links"><Link to="/sync">Open Sync Center</Link><Link to="/timeline">Recovery timeline</Link></div>
       </section>
+      {globalThis.__STATESYNC_ENTRY_KIND__ === "demo" && <section className="sync-engine-panel"><h2>Pair another device</h2><p>Open the live URL in another browser and enter this single-use code within 15 minutes.</p><button className="sync-button" onClick={pair}>Generate pairing code</button>{pairCode && <p role="status"><strong>{pairCode}</strong></p>}{pairError && <p role="alert">{pairError}</p>}</section>}
       <section className="sync-engine-panel"><h2>About StateSync</h2><p>Websites That Resume Themselves</p><p className="sync-muted">Local-first operational state continuity. Single-user demo workspace.</p></section>
     </section>
   );

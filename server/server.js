@@ -16,7 +16,7 @@ const privateAccess = cloud ? createDemoAccess({ password: process.env.DEMO_PASS
 const staged = cloud && process.env.STATESYNC_WORKSPACE_STAGING === 'true';
 const sessions = staged ? createWorkspaceSessions(pool, { secret: process.env.WORKSPACE_SESSION_SECRET }) : null;
 const runtime = staged ? createRuntimeAccess({ sessions, privateAccess, privateId: PRIVATE_WORKSPACE_ID, origin }) : null;
-const auth = staged ? createWorkspaceAccess({ sessions, origin, enabled: false }) : null;
+const auth = staged ? createWorkspaceAccess({ sessions, origin, enabled: false, privateAccess, privateId: PRIVATE_WORKSPACE_ID }) : null;
 const resolveWorkspace = runtime?.resolveWorkspace || (() => PRIVATE_WORKSPACE_ID);
 const app = createApp(pool, { resolveWorkspace, onSnapshotSaved: id => hub.notifySnapshot(id) });
 const server = createServer(cloud ? createCloudApp(app, runtime || privateAccess, undefined, auth) : app);

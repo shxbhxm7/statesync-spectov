@@ -1,4 +1,4 @@
-export function createWorkspaceAccess({ sessions, origin, enabled = false }) {
+export function createWorkspaceAccess({ sessions, origin, enabled = false, privateAccess, privateId }) {
   const expected = new URL(origin).origin;
   if (!expected.startsWith('https://')) throw new Error('HTTPS required');
   // Private authentication is deliberately retained through the existing Basic access layer until the private-session UI is implemented.
@@ -12,7 +12,9 @@ export function createWorkspaceAccess({ sessions, origin, enabled = false }) {
     app.use('/api/auth', json({limit:'4kb'}));
     app.get('/api/auth/session', async (req,res) => {
       const id = await resolveWorkspace(req);
-      res.json({workspaceId:id, kind:id?'demo':null});
+      const hasDemo = (req.headers?.cookie || '').split(';').some(s => s.trim().startsWith('__Host-statesync_workspace='));
+      const isPrivate = !hasDemo && privateAccess?.authorized(req);
+      res.json({workspaceId:id || (isPrivate ? privateId : null), kind:id?'demo':isPrivate?'private':null, enabled});
     });
     // Public creation and pairing remain disabled until quotas and workspace-scoped browser storage are ready.
     const gated = handler => async (req,res) => {
@@ -20,13 +22,20 @@ export function createWorkspaceAccess({ sessions, origin, enabled = false }) {
       return handler(req,res);
     };
     const enter = (res, session) => { res.append('Set-Cookie',sessions.cookie(session.token)); return res.json({workspaceId:session.id,kind:'demo'}); };
+    app.post('/api/auth/private', async (req,res) => {
+      if (!privateAccess || typeof req.body?.password !== 'string') return res.sendStatus(401);
+      const credential = {...req, headers:{authorization:'Basic '+Buffer.from('demo:'+req.body.password).toString('base64')}};
+      if (!privateAccess.authorized(credential)) return res.sendStatus(401);
+      res.append('Set-Cookie','__Host-statesync_workspace=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0');
+      return privateAccess.middleware(credential,res,()=>res.json({workspaceId:privateId,kind:'private'}));
+    });
     app.post('/api/auth/demo', gated(async (req,res) => {
       const id = await resolveWorkspace(req);
       return id ? res.json({workspaceId:id,kind:'demo'}) : enter(res,await sessions.create());
     }));
     app.post('/api/auth/pair', gated(async (req,res) => {
       const id = await resolveWorkspace(req);
-      if (!id) return res.sendStatus(401);
+      if (!id || req.headers?.['x-statesync-workspace'] !== id) return res.sendStatus(401);
       const code = await sessions.pair(id);
       return code ? res.json({code}) : res.sendStatus(401);
     }));
