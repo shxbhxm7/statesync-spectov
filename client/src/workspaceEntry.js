@@ -2,7 +2,11 @@ const KEY = 'statesync:entry:v1';
 const PRIVATE = '00000000-0000-4000-8000-000000000001';
 export async function authRequest(action, body, workspaceId) {
   const response = await fetch(`/api/auth/${action}`, { method: body === undefined ? 'GET' : 'POST', cache: 'no-store', credentials: 'same-origin', headers: { ...(body === undefined ? {} : {'Content-Type':'application/json'}), ...(workspaceId ? {'X-StateSync-Workspace':workspaceId} : {}) }, ...(body === undefined ? {} : {body:JSON.stringify(body)}) });
-  if (!response.ok) throw new Error(`Request failed (${response.status}). Please try again.`);
+  if (!response.ok) {
+    const error = new Error(`Request failed (${response.status}). Please try again.`);
+    error.status = response.status;
+    throw error;
+  }
   return response.status === 204 ? null : response.json();
 }
 export function rememberEntry(entry) { sessionStorage.setItem(KEY, JSON.stringify(entry)); }
