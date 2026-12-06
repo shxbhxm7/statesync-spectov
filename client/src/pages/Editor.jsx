@@ -8,8 +8,10 @@ import {
   createWidget,
 } from "../state/StateEngine.js";
 
-import { updateDashboard } from "../api.js";
+import { describeLoadError } from "../utils/describeLoadError.js";
+import { getDashboard, updateDashboard } from "../api.js";
 
+import { isDashboardConflict, resolveDashboardConflict } from "../services/dashboardConflict.js";
 import { loadEditorSession } from "../services/sessionService.js";
 
 import { useStateCapture } from "../hooks/useStateCapture.js";
@@ -38,10 +40,12 @@ export default function Editor() {
   const [state, dispatch] = useReducer(stateReducer, initialState);
   const restoredDashboardRef = useRef(null);
   const [loading, setLoading] = useState(true);
+  const [reload, setReload] = useState(0);
   const [saving, setSaving] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [conflict, setConflict] = useState(null);
 
   const dashboardLoaded = !loading && state.dashboardId === dashboardId;
 
@@ -61,6 +65,7 @@ export default function Editor() {
 
     async function loadDashboard() {
       setLoading(true);
+      setConflict(null);
       setError("");
       setMessage("");
 
@@ -75,7 +80,7 @@ export default function Editor() {
       } catch (err) {
         if (!cancelled) {
           dispatch({ type: "RESET_STATE" });
-          setError(err.message);
+          setError(describeLoadError(err));
         }
       } finally {
         if (!cancelled) {
@@ -90,7 +95,7 @@ export default function Editor() {
       cancelled = true;
       controller.abort();
     };
-  }, [dashboardId]);
+  }, [dashboardId, reload]);
 
   useEffect(() => {
     if (!dashboardLoaded) {
@@ -206,7 +211,35 @@ export default function Editor() {
 
       setMessage("Dashboard saved successfully.");
     } catch (err) {
-      setError(err.message);
+      if (isDashboardConflict(err)) await reviewConflict();
+      else setError(describeLoadError(err));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function reviewConflict() {
+    try {
+      setConflict(await getDashboard(dashboardId));
+      setError("");
+    } catch (err) {
+      setError("Version conflict. Unable to load the latest version. Retry Save to review again. " + describeLoadError(err));
+    }
+  }
+
+  async function handleResolve(choice) {
+    if (isBusy || !conflict) return;
+    setSaving(true);
+    setError("");
+    try {
+      await capture.flush();
+      const action = await resolveDashboardConflict(state, conflict, choice);
+      dispatch(action);
+      setConflict(null);
+      setMessage("Conflict resolved. Both versions were archived in Timeline.");
+    } catch (err) {
+      if (isDashboardConflict(err)) await reviewConflict();
+      else setError(describeLoadError(err));
     } finally {
       setSaving(false);
     }
@@ -222,6 +255,7 @@ export default function Editor() {
     return (
       <div className="error-message" role="alert">
         {error || "Dashboard not found."}
+        <button type="button" className="secondary-button" onClick={() => setReload(value => value + 1)}>Retry loading dashboard</button>
 
         <p>
           <Link to="/">Return to home</Link>
@@ -291,6 +325,29 @@ export default function Editor() {
         <div className="success-message" role="status">
           {message}
         </div>
+      )}
+
+      {conflict && (
+        <section className="widget-toolbar" aria-label="Dashboard version conflict">
+          <h2>Dashboard version conflict</h2>
+          <p role="status">A newer saved dashboard exists. Review both versions before choosing. Both will be archived in Timeline before replacement.</p>
+          <div className="editor-widget-grid">
+            {[{ title: state.title, widgets: state.widgets, version: state.baseVersion, label: "Your working version" },
+              { ...conflict, label: "Latest server version" }].map(version => (
+              <article className="editor-widget" key={version.label}>
+                <h3>{version.label} · Version {version.version}</h3>
+                <p>{version.title}</p>
+                <p>{version.widgets?.length ?? 0} widgets</p>
+                <details><summary>Review widget data</summary><pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{JSON.stringify(version.widgets, null, 2)}</pre></details>
+              </article>
+            ))}
+          </div>
+          <div className="workflow-actions" style={{ flexWrap: "wrap", gap: 8 }}>
+            <button type="button" className="primary-button" disabled={isBusy || !state.title.trim()} onClick={() => handleResolve("local")}>Keep my changes</button>
+            <button type="button" className="secondary-button" disabled={isBusy} onClick={() => handleResolve("server")}>Use server version</button>
+            <button type="button" className="secondary-button" disabled={isBusy} onClick={() => setConflict(null)}>Continue editing</button>
+          </div>
+        </section>
       )}
 
       {/* Workflow navigation */}
