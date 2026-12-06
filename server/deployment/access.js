@@ -20,6 +20,7 @@ export function createDemoAccess({ password, origin, now = Date.now }) {
   }
   const originAllowed = req => !req.headers.origin || req.headers.origin === expectedOrigin;
   return {
+    authorized,
     verifySocket: req => req.headers.origin === expectedOrigin && authorized(req),
     middleware(req, res, next) {
       if (!originAllowed(req)) return res.status(403).end();
