@@ -1,0 +1,11 @@
+.settings-page { max-width: 960px; }
+.settings-form { display: grid; gap: 10px; margin: 12px 0; }
+.settings-form input { width: 100%; max-width: 420px; box-sizing: border-box; min-height: 44px; padding: 10px 12px; border: 1px solid #737373; border-radius: 6px; background: transparent; color: inherit; font: inherit; }
+.settings-form button { justify-self: start; min-height: 44px; }
+.settings-facts { margin: 8px 0; }
+.settings-facts div { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 12px 0; border-bottom: 1px solid rgba(128,128,128,.25); }
+.settings-facts dd { margin: 0; }
+.settings-links { display: flex; flex-wrap: wrap; gap: 12px; }
+.settings-links a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border: 1px solid #737373; border-radius: 6px; color: inherit; text-decoration: none; }
+.settings-links a:hover { background: rgba(128,128,128,.15); }
+.settings-id { overflow-wrap: anywhere; }

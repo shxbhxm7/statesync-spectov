@@ -1,4 +1,5 @@
 import { getDeviceId, getDeviceName } from "../state/deviceId.js";
+import { orderDevices } from "../state/devicePreferences.js";
 
 function formatLastActive(value) {
   if (!value) {
@@ -36,20 +37,7 @@ function formatLastActive(value) {
 export default function DeviceList({ devices = [] }) {
   const currentDeviceId = getDeviceId();
 
-  const currentDevice = devices.find(
-    (device) => device.device_id === currentDeviceId,
-  );
-
-  const visibleDevices = currentDevice
-    ? devices
-    : [
-        {
-          device_id: currentDeviceId,
-          device_name: getDeviceName(),
-          updated_at: null,
-        },
-        ...devices,
-      ];
+  const visibleDevices = orderDevices(devices, currentDeviceId, getDeviceName());
 
   return (
     <section className="devices-section">

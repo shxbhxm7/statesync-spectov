@@ -1,3 +1,55 @@
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { getDeviceId, getDeviceName } from "../state/deviceId.js";
+import { saveDeviceName } from "../state/devicePreferences.js";
+import { useSyncState } from "../hooks/useSync.js";
+import "../styles/syncCenter.css";
+import "../styles/settings.css";
+
 export default function Settings() {
-  return <h1>Settings</h1>;
+  const [name, setName] = useState(getDeviceName);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const { online } = useSyncState();
+
+  function save(event) {
+    event.preventDefault();
+    setMessage("");
+    setError("");
+    try {
+      setName(saveDeviceName(name));
+      setMessage("Device name saved. Other devices will see it after your next synchronized capture.");
+    } catch (cause) {
+      setError(cause.message || "Unable to save device name.");
+    }
+  }
+
+  return (
+    <section className="sync-center settings-page">
+      <header className="sync-center-header"><div><h1>Settings</h1><p className="sync-muted">Manage your device and recovery preferences.</p></div></header>
+      <section className="sync-engine-panel">
+        <h2>Device identity</h2>
+        <p className="sync-muted">Use a recognizable name for cross-device recovery. Renaming does not change your device ID or existing snapshots.</p>
+        <form className="settings-form" onSubmit={save}>
+          <label htmlFor="settings-device-name">Device name</label>
+          <input id="settings-device-name" value={name} maxLength={100} required onChange={event => { setName(event.target.value); setMessage(""); setError(""); }} />
+          <button className="sync-button" type="submit">Save device name</button>
+          {message && <p role="status">{message}</p>}
+          {error && <p role="alert" className="sync-error">{error}</p>}
+        </form>
+        <details className="technical-details"><summary>Device details</summary><p className="settings-id">Device ID: {getDeviceId()}</p></details>
+      </section>
+      <section className="sync-engine-panel">
+        <h2>Synchronization and recovery</h2>
+        <dl className="settings-facts">
+          <div><dt>Network status</dt><dd>{online == null ? "Checking" : online ? "Online" : "Offline"}</dd></div>
+          <div><dt>Automatic state capture</dt><dd>Enabled in editor</dd></div>
+          <div><dt>Offline persistence</dt><dd>Local snapshots</dd></div>
+          <div><dt>Conflict resolution</dt><dd>Manual</dd></div>
+        </dl>
+        <div className="settings-links"><Link to="/sync">Open Sync Center</Link><Link to="/timeline">Recovery timeline</Link></div>
+      </section>
+      <section className="sync-engine-panel"><h2>About StateSync</h2><p>Websites That Resume Themselves</p><p className="sync-muted">Local-first operational state continuity. Single-user demo workspace.</p></section>
+    </section>
+  );
 }
