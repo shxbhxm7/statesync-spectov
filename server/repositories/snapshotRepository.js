@@ -1,4 +1,5 @@
 export const SNAPSHOT_WRITE_RESULT = Object.freeze({
+  NOT_FOUND: "not_found",
   SAVED: "saved",
   DUPLICATE: "duplicate",
   CONFLICT: "conflict",
@@ -6,7 +7,7 @@ export const SNAPSHOT_WRITE_RESULT = Object.freeze({
 
 export async function writeSnapshot(
   pool,
-  { deviceId, dashboardId, state, revision },
+  { deviceId, dashboardId, state, revision, workspaceId },
 ) {
   const serializedState = JSON.stringify(state);
 
@@ -16,9 +17,9 @@ export async function writeSnapshot(
         device_id,
         dashboard_id,
         state,
-        revision
+        revision, workspace_id
       )
-      VALUES ($1, $2, $3::jsonb, $4)
+      SELECT $1, id, $3::jsonb, $4, workspace_id FROM dashboards WHERE id=$2 AND workspace_id=$5
 
       ON CONFLICT (device_id, dashboard_id)
       DO UPDATE SET
@@ -27,15 +28,15 @@ export async function writeSnapshot(
         updated_at = NOW()
 
       WHERE
-        EXCLUDED.revision > state_snapshots.revision
+        state_snapshots.workspace_id = EXCLUDED.workspace_id AND (EXCLUDED.revision > state_snapshots.revision
         OR (
           EXCLUDED.revision = 0
           AND state_snapshots.revision = 0
-        )
+        ))
 
       RETURNING *
     `,
-    [deviceId, dashboardId, serializedState, revision],
+    [deviceId, dashboardId, serializedState, revision, workspaceId],
   );
 
   if (rows.length > 0) {
@@ -52,16 +53,16 @@ export async function writeSnapshot(
         state = $3::jsonb AS same_payload
       FROM state_snapshots
       WHERE device_id = $1
-        AND dashboard_id = $2
+        AND dashboard_id = $2 AND workspace_id=$4
     `,
-    [deviceId, dashboardId, serializedState],
+    [deviceId, dashboardId, serializedState, workspaceId],
   );
 
   const current = existing.rows[0];
 
   if (!current) {
     return {
-      outcome: SNAPSHOT_WRITE_RESULT.CONFLICT,
+      outcome: SNAPSHOT_WRITE_RESULT.NOT_FOUND,
       snapshot: null,
     };
   }

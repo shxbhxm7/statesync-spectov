@@ -19,7 +19,9 @@ const isId = (value) => /^\d+$/.test(String(value));
 
 const cleanTitle = (value) => (typeof value === "string" ? value.trim() : "");
 
-export function createApp(pool, { onSnapshotSaved = () => {} } = {}) {
+export const PRIVATE_WORKSPACE_ID = "00000000-0000-4000-8000-000000000001";
+
+export function createApp(pool, { onSnapshotSaved = () => {}, resolveWorkspace = () => PRIVATE_WORKSPACE_ID } = {}) {
   const app = express();
 
   app.use(cors());
@@ -49,12 +51,23 @@ export function createApp(pool, { onSnapshotSaved = () => {} } = {}) {
     }
   });
 
+  // Identity comes from trusted server configuration, never request parameters.
+  app.use("/api", wrap(async (req, res, next) => {
+    const id = await resolveWorkspace(req);
+    if (typeof id !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return res.status(401).json({ error: "Workspace access required" });
+    const { rows } = await pool.query("SELECT id FROM workspaces WHERE id=$1 AND (expires_at IS NULL OR expires_at > NOW())", [id]);
+    if (!rows.length) return res.status(401).json({ error: "Workspace access required" });
+    req.workspaceId = id;
+    next();
+  }));
+
   // Get all dashboards
   app.get(
     "/api/dashboards",
     wrap(async (req, res) => {
       const { rows } = await pool.query(
-        "SELECT * FROM dashboards ORDER BY updated_at DESC",
+        "SELECT * FROM dashboards WHERE workspace_id=$1 ORDER BY updated_at DESC",
+        [req.workspaceId],
       );
 
       res.json(rows);
@@ -72,8 +85,8 @@ export function createApp(pool, { onSnapshotSaved = () => {} } = {}) {
       }
 
       const { rows } = await pool.query(
-        "SELECT * FROM dashboards WHERE id = $1",
-        [req.params.id],
+        "SELECT * FROM dashboards WHERE id = $1 AND workspace_id=$2",
+        [req.params.id, req.workspaceId],
       );
 
       if (rows.length === 0) {
@@ -99,8 +112,8 @@ export function createApp(pool, { onSnapshotSaved = () => {} } = {}) {
       }
 
       const { rows } = await pool.query(
-        "INSERT INTO dashboards (title) VALUES ($1) RETURNING *",
-        [title],
+        "INSERT INTO dashboards (title, workspace_id) VALUES ($1,$2) RETURNING *",
+        [title, req.workspaceId],
       );
 
       res.status(201).json(rows[0]);
@@ -113,8 +126,8 @@ export function createApp(pool, { onSnapshotSaved = () => {} } = {}) {
     if (!isId(req.params.id) || !Number.isInteger(id) || id < 1 || id > 2147483647) {
       return res.status(400).json({ error: "Invalid dashboard ID" });
     }
-    await pool.query("DELETE FROM dashboards WHERE id = $1", [id]);
-    try { onSnapshotSaved(); } catch (error) { console.warn("Snapshot notification failed:", error.message); }
+    await pool.query("DELETE FROM dashboards WHERE id = $1 AND workspace_id=$2", [id, req.workspaceId]);
+    try { onSnapshotSaved(req.workspaceId); } catch (error) { console.warn("Snapshot notification failed:", error.message); }
     return res.json({ ok: true });
   }));
 
@@ -149,9 +162,9 @@ export function createApp(pool, { onSnapshotSaved = () => {} } = {}) {
              widgets = $2,
              version = version + 1,
              updated_at = NOW()
-         WHERE id = $3 AND version = $4
+         WHERE id = $3 AND version = $4 AND workspace_id=$5
          RETURNING *`,
-        [title, JSON.stringify(widgets), req.params.id, baseVersion],
+        [title, JSON.stringify(widgets), req.params.id, baseVersion, req.workspaceId],
       );
 
       if (updated.rows.length === 1) {
@@ -159,8 +172,8 @@ export function createApp(pool, { onSnapshotSaved = () => {} } = {}) {
       }
 
       const existing = await pool.query(
-        "SELECT version FROM dashboards WHERE id = $1",
-        [req.params.id],
+        "SELECT version FROM dashboards WHERE id = $1 AND workspace_id=$2",
+        [req.params.id, req.workspaceId],
       );
 
       if (existing.rows.length === 0) {
@@ -236,7 +249,10 @@ export function createApp(pool, { onSnapshotSaved = () => {} } = {}) {
         dashboardId,
         state,
         revision: incomingRevision,
+        workspaceId: req.workspaceId,
       });
+
+      if (result.outcome === SNAPSHOT_WRITE_RESULT.NOT_FOUND) return res.status(400).json({ error: "Referenced dashboard does not exist" });
 
       if (result.outcome === SNAPSHOT_WRITE_RESULT.CONFLICT) {
         return res.status(409).json({
@@ -248,7 +264,7 @@ export function createApp(pool, { onSnapshotSaved = () => {} } = {}) {
         });
       }
 
-      try { onSnapshotSaved(); } catch (error) { console.warn("Snapshot notification failed:", error.message); }
+      try { onSnapshotSaved(req.workspaceId); } catch (error) { console.warn("Snapshot notification failed:", error.message); }
       return res.json(result.snapshot);
     }),
   );
@@ -258,9 +274,10 @@ export function createApp(pool, { onSnapshotSaved = () => {} } = {}) {
     "/api/state/latest",
     wrap(async (req, res) => {
       const { rows } = await pool.query(
-        `SELECT * FROM state_snapshots
+        `SELECT * FROM state_snapshots WHERE workspace_id=$1
          ORDER BY updated_at DESC
          LIMIT 1`,
+        [req.workspaceId],
       );
 
       res.json(rows[0] ?? null);
@@ -279,11 +296,11 @@ export function createApp(pool, { onSnapshotSaved = () => {} } = {}) {
           dashboard_id,
           state->>'deviceName' AS device_name,
           updated_at
-        FROM state_snapshots
+        FROM state_snapshots WHERE workspace_id=$1
         ORDER BY device_id, updated_at DESC, id DESC
       ) AS devices
       ORDER BY updated_at DESC
-    `);
+    `, [req.workspaceId]);
 
       res.json(rows);
     }),
@@ -304,9 +321,10 @@ export function createApp(pool, { onSnapshotSaved = () => {} } = {}) {
         d.version AS dashboard_version
       FROM state_snapshots s
       INNER JOIN dashboards d
-        ON d.id = s.dashboard_id
+        ON d.id = s.dashboard_id AND d.workspace_id=s.workspace_id
+      WHERE s.workspace_id=$1
       ORDER BY s.updated_at DESC
-    `);
+    `, [req.workspaceId]);
 
       res.json(rows);
     }),
@@ -319,8 +337,8 @@ export function createApp(pool, { onSnapshotSaved = () => {} } = {}) {
       return res.status(400).json({ error: "Invalid history cursor" });
     }
     const { rows } = await pool.query(`SELECT h.id::text AS id, h.device_id, h.dashboard_id, h.state, h.revision, h.reason, h.recorded_at, d.version AS dashboard_version
-      FROM snapshot_history h JOIN dashboards d ON d.id=h.dashboard_id
-      WHERE h.id < $1::bigint ORDER BY h.id DESC LIMIT 50`, [before]);
+      FROM snapshot_history h JOIN dashboards d ON d.id=h.dashboard_id AND d.workspace_id=h.workspace_id
+      WHERE h.workspace_id=$2 AND h.id < $1::bigint ORDER BY h.id DESC LIMIT 50`, [before, req.workspaceId]);
     res.json(rows.map(row => ({ ...row, id: String(row.id) })));
   }));
 
@@ -331,8 +349,8 @@ export function createApp(pool, { onSnapshotSaved = () => {} } = {}) {
     if (!parsed.success || !isValidSnapshotRevision(revision)) {
       return res.status(400).json({ error: "Invalid recovery snapshot" });
     }
-    await pool.query(`INSERT INTO snapshot_history(device_id,dashboard_id,state,revision,reason)
-      VALUES ($1,$2,$3::jsonb,$4,'preserved')`, [deviceId,dashboardId,JSON.stringify(state),revision]);
+    await pool.query(`INSERT INTO snapshot_history(device_id,dashboard_id,state,revision,reason,workspace_id)
+      VALUES ($1,$2,$3::jsonb,$4,'preserved',$5)`, [deviceId,dashboardId,JSON.stringify(state),revision,req.workspaceId]);
     res.status(201).json({ preserved: true });
   }));
 
