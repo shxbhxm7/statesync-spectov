@@ -1,3 +1,4 @@
+import DemoGuide from "../components/DemoGuide.jsx";
 import CreateDashboardDialog from "../components/CreateDashboardDialog.jsx";
 import "../styles/home-polish.css";
 import LoadingSkeleton from "../components/LoadingSkeleton.jsx";
@@ -88,6 +89,8 @@ export default function Home() {
     };
   }, [online, reload]);
 
+  function openCreateDialog() { setCreateError(""); setCreateOpen(true); }
+
   // Create a new dashboard
   async function handleCreateDashboard(title) {
     if (!online || creating) return;
@@ -164,7 +167,7 @@ export default function Home() {
     }
 
     if (filteredDashboards.length === 0) {
-      let message = "Create your first dashboard to get started.";
+      let message = "Create your first dashboard to experience automatic state recovery.";
 
       if (!online) {
         message =
@@ -220,7 +223,7 @@ export default function Home() {
           <button
             type="button"
             className="primary-button"
-            onClick={() => { setCreateError(""); setCreateOpen(true); }}
+            onClick={openCreateDialog}
             disabled={creating || loading || !online}
             title={
               !online
@@ -234,6 +237,7 @@ export default function Home() {
       </header>
 
       <div className="page-intro"><h1>Your workspace</h1><p>Continue your work across devices with seamless state recovery.</p></div>
+      {globalThis.__STATESYNC_ENTRY_KIND__ === "demo" && <DemoGuide onCreate={openCreateDialog} disabled={creating || loading || !online} />}
       {renderResumeSection()}
 
       <p className="remote-recovery-link"><Link to="/devices">Resume a session from another device</Link></p>

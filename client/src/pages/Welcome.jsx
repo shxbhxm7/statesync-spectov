@@ -1,19 +1,13 @@
 import { useRef, useState } from 'react';
 import { authRequest, enterWorkspace } from '../workspaceEntry.js';
 import { normalizePairingCode, describeEntryError } from '../utils/entryFeedback.js';
+import { steps } from '../utils/demoSteps.js';
 import './welcome.css';
 
 const features = [
   ['recovery', 'State recovery', 'Resume unsaved work.'],
   ['offline', 'Offline-first', 'Keep working offline.'],
   ['devices', 'Cross-device', 'Continue anywhere.'],
-];
-const steps = [
-  ['Create a dashboard', 'Start a working session.'],
-  ['Make changes', 'Add a widget or update your workflow.'],
-  ['Refresh & recover', 'Watch your state reconstruct.'],
-  ['Try offline mode', 'Keep editing and sync later.'],
-  ['Continue on another device', 'Pair a device and resume the session.'],
 ];
 const paths = {
   logo: <><path d="m12 2 10 6-10 6L2 8z"/><path d="m2 13 10 6 10-6M2 18l10 6 10-6"/></>,

@@ -407,7 +407,7 @@ export default function Editor() {
 
           {state.widgets.length === 0 ? (
             <div className="empty-state">
-              Add a widget to start building your dashboard.
+              Add a widget from the widget library to begin capturing your working session.
             </div>
           ) : (
             <div className="editor-widget-grid">

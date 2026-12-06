@@ -84,7 +84,7 @@ export default function Devices() {
       <section className="sync-session-section" style={{ marginTop: 24 }}>
         <h2>Sessions from other devices</h2>
         {error && <p role="alert" className="sync-error">{error}</p>}
-        {online !== true ? <p className="sync-empty">Connect to the network to discover remote sessions. Local recovery remains available on Home.</p> : loading ? <p>Loading remote sessions...</p> : sessions.length === 0 ? <p className="sync-empty">No compatible remote sessions found.</p> : (
+        {online !== true ? <p className="sync-empty">Connect to the network to discover remote sessions. Local recovery remains available on Home.</p> : loading ? <p>Loading remote sessions...</p> : sessions.length === 0 ? <div className="sync-empty"><p>{error ? "Remote sessions could not be loaded." : "No compatible remote sessions found. Pair another device in Settings and synchronize its working state."}</p><button type="button" className="sync-button" onClick={() => navigate("/settings")}>Open pairing settings</button></div> : (
           <div className="sync-session-list">
             {sessions.map(session => {
               const { snapshot, revision, updatedAt, dashboardVersion } = session;

@@ -10,7 +10,7 @@ async function start() {
   root.render(<p role="status" style={{padding:24}}>Opening StateSync…</p>);
   try {
     const entry = await discoverEntry();
-    if (!entry.workspaceId) { root.render(<Welcome enabled={entry.enabled}/>); return; }
+    if (!entry.workspaceId) { document.title = "Live Demo | StateSync"; root.render(<Welcome enabled={entry.enabled}/>); return; }
     globalThis.__STATESYNC_WORKSPACE_ID__ = entry.workspaceId;
     globalThis.__STATESYNC_ENTRY_KIND__ = entry.kind;
     const [{default:App},{default:AppUpdate}] = await Promise.all([import('./App.jsx'),import('./components/AppUpdate.jsx')]);
