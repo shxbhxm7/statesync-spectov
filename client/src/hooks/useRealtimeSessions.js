@@ -1,3 +1,4 @@
+import { workspace } from "../state/workspaceScope.js";
 import { useEffect, useState } from 'react';
 import { getDeviceId } from '../state/deviceId.js';
 
@@ -15,6 +16,7 @@ export function useRealtimeSessions(online, onChange) {
       const url = new URL('/ws', window.location.href);
       url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
       url.searchParams.set('deviceId', getDeviceId());
+      url.searchParams.set('workspaceId', workspace.id);
       socket = new WebSocket(url);
       socket.onopen = () => {
         if (stopped) return;

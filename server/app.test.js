@@ -25,6 +25,7 @@ const app = createApp(pool);
 // Initialize the database schema
 beforeAll(async () => {
   await db.exec(readFileSync(new URL("./schema.sql", import.meta.url), "utf8"));
+  await db.exec(readFileSync(new URL("./migrations/007_workspace_foundation.sql", import.meta.url), "utf8"));
 }, 30000);
 
 // Reset database before each test
@@ -1008,3 +1009,38 @@ describe("Dashboard deletion", () => {
     expect((await request(app).delete("/api/dashboards/abc")).status).toBe(400);
   });
 });
+
+it("isolates workspace API reads and writes, including forged workspace input", async () => {
+  const demoId = randomUUID();
+  await db.query("INSERT INTO workspaces(id,kind,expires_at) VALUES ($1,'demo',now()+interval '1 hour')", [demoId]);
+  const demo = request(createApp(pool, { resolveWorkspace: () => demoId }));
+  const privateDashboard = await makeDashboard("Private");
+  const created = await demo.post('/api/dashboards').send({title:'Demo', workspaceId:privateDashboard.workspace_id});
+  expect(created.status).toBe(201);
+  const id = created.body.id;
+  expect(created.body.workspace_id).toBe(demoId);
+  expect((await demo.get('/api/dashboards')).body.map(d => d.id)).toEqual([id]);
+  expect((await request(app).get('/api/dashboards')).body.map(d => d.id)).toEqual([privateDashboard.id]);
+  expect((await demo.get(`/api/dashboards/${privateDashboard.id}`)).status).toBe(404);
+  expect((await demo.put(`/api/dashboards/${privateDashboard.id}`).send({title:'Attack',widgets:[],baseVersion:1})).status).toBe(404);
+  expect((await demo.delete(`/api/dashboards/${privateDashboard.id}`)).status).toBe(200);
+  expect((await request(app).get(`/api/dashboards/${privateDashboard.id}`)).body.title).toBe('Private');
+  const snapshot = dashboardId => ({deviceId:'same-device',dashboardId,state:makeVersionedState(dashboardId),revision:1});
+  expect((await request(app).put('/api/state').send(snapshot(privateDashboard.id))).status).toBe(200);
+  expect((await demo.put('/api/state').send({...snapshot(privateDashboard.id),revision:2})).status).toBe(400);
+  expect((await demo.post('/api/state/history').send(snapshot(privateDashboard.id))).status).toBe(400);
+  expect((await demo.put('/api/state').send(snapshot(id))).status).toBe(200);
+  expect((await demo.post('/api/state/history').send(snapshot(id))).status).toBe(201);
+  expect((await demo.get('/api/state/latest')).body.dashboard_id).toBe(id);
+  expect((await request(app).get('/api/state/latest')).body.revision).toBe(1);
+  for (const path of ['/api/state/sessions','/api/devices','/api/state/history']) {
+    const result = await demo.get(path);
+    expect(result.status).toBe(200);
+    expect(result.body.length).toBeGreaterThan(0);
+    expect(result.body.every(row => row.dashboard_id === id)).toBe(true);
+  }
+  const denied = request(createApp(pool, {resolveWorkspace: () => null}));
+  expect((await denied.get('/api/dashboards')).status).toBe(401);
+  await db.query('DELETE FROM workspaces WHERE id=$1',[demoId]);
+  expect((await demo.get('/api/dashboards')).status).toBe(401);
+}, 30000);
