@@ -1,6 +1,7 @@
+import { workspace } from "./workspaceScope.js";
 import { createId } from "../utils/createId.js";
-const DEVICE_ID_KEY = "statesync_device_id";
-const DEVICE_NAME_KEY = "statesync_device_name";
+const DEVICE_ID_KEY = workspace.key("statesync_device_id");
+const DEVICE_NAME_KEY = workspace.key("statesync_device_name");
 
 export function getDeviceId() {
   let deviceId = localStorage.getItem(DEVICE_ID_KEY);

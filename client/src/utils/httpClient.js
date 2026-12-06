@@ -1,3 +1,4 @@
+import { workspace } from "../state/workspaceScope.js";
 import { ApiError, API_ERROR } from "../errors/ApiError.js";
 
 const API_BASE_URL = "/api";
@@ -67,6 +68,7 @@ export async function request(
     const requestHeaders = new Headers(headers);
 
     requestHeaders.set("Accept", "application/json");
+    requestHeaders.set("X-StateSync-Workspace", workspace.id);
 
     if (
       typeof options.body === "string" &&

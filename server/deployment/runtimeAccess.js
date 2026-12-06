@@ -8,10 +8,14 @@ export function createRuntimeAccess({ sessions, privateAccess, privateId, origin
     return privateAccess.authorized(req) ? privateId : null;
   };
   return {
-    resolveWorkspace,
+    async resolveWorkspace(req) {
+      const id = await resolveWorkspace(req);
+      return id && req.headers['x-statesync-workspace'] === id ? id : null;
+    },
     async verifySocket(req) {
       if (req.headers.origin !== expected) return null;
-      return resolveWorkspace(req);
+      const id = await resolveWorkspace(req);
+      return id && new URL(req.url || "/", expected).searchParams.get("workspaceId") === id ? id : null;
     },
     middleware(req,res,next) {
       if (req.headers.origin && req.headers.origin !== expected) return res.sendStatus(403);

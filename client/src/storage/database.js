@@ -1,3 +1,4 @@
+import { workspace } from "../state/workspaceScope.js";
 import Dexie from "dexie";
 
 import { upgradeToVersion2 } from "./migrations/upgradeToVersion2.js";
@@ -27,4 +28,4 @@ export function createDatabase(name = DATABASE_NAME) {
   return database;
 }
 
-export const db = createDatabase();
+export const db = createDatabase(workspace.key(DATABASE_NAME));
