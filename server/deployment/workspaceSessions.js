@@ -22,6 +22,7 @@ export function createWorkspaceSessions(pool, { secret, now = Date.now }) {
   }
   async function create() {
     const id = randomUUID(), expires = now()+48*3600000;
+    await pool.query("DELETE FROM workspaces WHERE kind='demo' AND expires_at<=now()");
     await pool.query("INSERT INTO workspaces(id,kind,expires_at) VALUES($1,'demo',$2)",[id,new Date(expires)]);
     return {id, token:issue(id,expires)};
   }

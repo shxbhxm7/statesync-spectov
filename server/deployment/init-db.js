@@ -19,7 +19,7 @@ try {
     }
     const { rows: versions } = await client.query('SELECT version FROM public.statesync_cloud_schema');
     const applied = new Set(versions.map(row => row.version));
-    for (const [version, filename] of [[7, '007_workspace_foundation.sql'], [8, '008_workspace_pairing.sql']]) {
+    for (const [version, filename] of [[7, '007_workspace_foundation.sql'], [8, '008_workspace_pairing.sql'], [9, '009_demo_limits.sql']]) {
       if (applied.has(version)) continue;
       const sql = await readFile(new URL(`../migrations/${filename}`, import.meta.url), 'utf8');
       await client.query(sql);

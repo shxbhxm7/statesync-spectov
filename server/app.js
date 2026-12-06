@@ -362,6 +362,8 @@ export function createApp(pool, { onSnapshotSaved = () => {}, resolveWorkspace =
       });
     }
 
+    if (err.code === "P0001") return res.status(429).json({ error: "Demo resource limit reached" });
+
     if (err.code === "23503") {
       return res.status(400).json({
         error: "Referenced dashboard does not exist",
