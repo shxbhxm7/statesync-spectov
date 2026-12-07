@@ -1,4 +1,5 @@
 import { NavLink } from "react-router-dom";
+import { useWorkspaceLogout } from "../context/WorkspaceLogoutContext.js";
 import GlobalSyncIndicator from "./GlobalSyncIndicator.jsx";
 const links = [
   ["/", "Home", "M3 10l9-7 9 7v10h-6v-7H9v7H3z"],
@@ -9,10 +10,18 @@ const links = [
   ["/settings", "Settings", "M4 6h16 M4 12h16 M4 18h16 M8 3v6 M16 9v6 M10 15v6"],
 ];
 export default function Sidebar() {
+  const { supported, leaving, error, disabled, logout } = useWorkspaceLogout();
   return <aside className="sidebar">
     <div className="logo"><img src="/favicon.svg?v=2" alt="" width={28} height={28} className="brand-logo" />StateSync</div>
     <nav className="nav" aria-label="Main navigation">{links.map(([to,label,path]) => <NavLink key={to} to={to} end={to === "/"}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={path}/></svg>{label}</NavLink>)}</nav>
     <GlobalSyncIndicator />
     <div className="role-card">Demo workspace · Editor</div>
+    {supported && <div className="sidebar-logout">
+      <button type="button" disabled={disabled} onClick={logout}>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10 4H4v16h6 M9 12h12 M17 8l4 4-4 4" /></svg>
+        {leaving ? "Signing out…" : "Logout"}
+      </button>
+      {error && <p role="alert">{error}</p>}
+    </div>}
   </aside>;
 }

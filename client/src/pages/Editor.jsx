@@ -1,6 +1,7 @@
+import { useWorkspaceLogout } from "../context/WorkspaceLogoutContext.js";
 import StateInspector from "../components/StateInspector.jsx";
 import LoadingSkeleton from "../components/LoadingSkeleton.jsx";
-import { useEffect, useReducer, useState, useRef } from "react";
+import { useEffect, useLayoutEffect, useReducer, useState, useRef } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
 
 import {
@@ -54,7 +55,17 @@ export default function Editor() {
 
   useScrollCapture(dispatch, dashboardLoaded);
 
-  const isBusy = saving || leaving;
+  const { leaving: signingOut, registerPreparation } = useWorkspaceLogout();
+  const flushCapture = capture.flush;
+  useLayoutEffect(() => registerPreparation(async () => {
+    if (saving || leaving) throw new Error("Wait for the current dashboard operation to finish before signing out.");
+    if (dashboardLoaded) {
+      try { await flushCapture(); }
+      catch { throw new Error("Unable to confirm local persistence. Retry state capture before signing out."); }
+    }
+  }), [registerPreparation, saving, leaving, dashboardLoaded, flushCapture]);
+
+  const isBusy = saving || leaving || signingOut;
 
   const canSave =
     !isBusy && state.unsavedChanges > 0 && Boolean(state.title.trim());
@@ -306,7 +317,8 @@ export default function Editor() {
 
           <button
             type="button"
-            className="primary-button"
+            className="primary-button editor-save-button"
+            aria-busy={saving}
             onClick={handleSave}
             disabled={!canSave}
           >

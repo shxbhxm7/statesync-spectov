@@ -1,0 +1,65 @@
+/* Stable save controls: status text must not move the adjacent action. */
+.layout .main .editor-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 480px);
+  align-items: start;
+  gap: 16px;
+}
+.layout .main .editor-header-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 156px;
+  align-items: start;
+  gap: 12px;
+  min-width: 0;
+  width: 100%;
+}
+.layout .main .editor-header-actions .capture-status {
+  display: flex;
+  min-height: 54px;
+  min-width: 0;
+  box-sizing: border-box;
+  align-content: center;
+  border-radius: 12px;
+}
+.layout .main .editor-header-actions .editor-save-button {
+  width: 156px;
+  min-height: 47px;
+  padding-inline: 12px;
+  white-space: nowrap;
+  justify-self: end;
+}
+/* A visible sign-out action beneath the existing sidebar footer. */
+.layout .sidebar .sidebar-logout {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.layout .sidebar .sidebar-logout button {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1px solid #657065;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ivory);
+  font: inherit;
+  font-weight: 600;
+}
+.layout .sidebar .sidebar-logout button:hover:not(:disabled) { background: #3b423b; }
+.layout .sidebar .sidebar-logout button:disabled { opacity: .55; cursor: not-allowed; }
+.layout .sidebar .sidebar-logout svg { flex-shrink: 0; }
+.layout .sidebar .sidebar-logout p { color: #fca5a5; font-size: 12px; overflow-wrap: anywhere; margin: 8px 0 0; }
+@media (max-width: 1200px) {
+  .layout .main .editor-header { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 520px) {
+  .layout .main .editor-header-actions { grid-template-columns: minmax(0, 1fr); }
+  .layout .main .editor-header-actions .capture-status { min-height: 80px; }
+  .layout .main .editor-header-actions .editor-save-button { width: 100%; }
+  .layout .sidebar .sidebar-logout { margin-top: 8px; }
+}

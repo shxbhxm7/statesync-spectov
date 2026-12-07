@@ -3,11 +3,13 @@ import { lazy, Suspense, useEffect } from "react";
 import LoadingSkeleton from "./components/LoadingSkeleton.jsx";
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from "react-router-dom";
 import SyncProvider from "./context/SyncProvider.jsx";
+import WorkspaceLogoutProvider from "./context/WorkspaceLogoutProvider.jsx";
 const SyncCenter = lazy(() => import("./pages/SyncCenter.jsx"));
 import Sidebar from "./components/SideBar.jsx";
 import Home from "./pages/Home.jsx";
 import RouteErrorBoundary from "./components/RouteErrorBoundary.jsx";
 import "./styles/demo-reliability.css";
+import "./styles/release-controls.css";
 const Editor = lazy(() => import("./pages/Editor.jsx"));
 const Timeline = lazy(() => import("./pages/Timeline.jsx"));
 const Devices = lazy(() => import("./pages/Devices.jsx"));
@@ -40,16 +42,18 @@ function WorkspaceRoutes() {
 export default function App() {
   return (
     <SyncProvider>
-      <BrowserRouter>
-        <div className="layout">
-          <a className="skip-link" href="#main-content" onClick={event => { event.preventDefault(); document.getElementById("main-content")?.focus(); }}>Skip to main content</a>
-          <Sidebar />
+      <WorkspaceLogoutProvider>
+        <BrowserRouter>
+          <div className="layout">
+            <a className="skip-link" href="#main-content" onClick={event => { event.preventDefault(); document.getElementById("main-content")?.focus(); }}>Skip to main content</a>
+            <Sidebar />
 
-          <main className="main" id="main-content" tabIndex={-1}>
-            <WorkspaceRoutes />
-          </main>
-        </div>
-      </BrowserRouter>
+            <main className="main" id="main-content" tabIndex={-1}>
+              <WorkspaceRoutes />
+            </main>
+          </div>
+        </BrowserRouter>
+      </WorkspaceLogoutProvider>
     </SyncProvider>
   );
 }

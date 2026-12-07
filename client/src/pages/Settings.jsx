@@ -1,4 +1,5 @@
-import { authRequest, leaveWorkspace } from "../workspaceEntry.js";
+import { useWorkspaceLogout } from "../context/WorkspaceLogoutContext.js";
+import { authRequest } from "../workspaceEntry.js";
 import { workspace } from "../state/workspaceScope.js";
 import { useState } from "react";
 import { Link } from "react-router-dom";
@@ -10,15 +11,7 @@ import "../styles/syncCenter.css";
 import "../styles/settings.css";
 
 export default function Settings() {
-  const [leaving, setLeaving] = useState(false);
-  const [logoutError, setLogoutError] = useState("");
-  async function logout() {
-    if (!window.confirm("Switch workspace? Local drafts remain on this device. Sync pending work first and keep access to your current workspace before leaving.")) return;
-    setLeaving(true);
-    setLogoutError("");
-    try { await leaveWorkspace(); }
-    catch (cause) { setLogoutError(cause.message || "Unable to sign out."); setLeaving(false); }
-  }
+  const { supported, leaving, error: logoutError, logout, disabled: logoutDisabled } = useWorkspaceLogout();
   const [pairCode, setPairCode] = useState("");
   const [pairError, setPairError] = useState("");
   async function pair() { try { setPairError(""); setPairCode((await authRequest("pair", {}, workspace.id)).code); } catch(e) { setPairError(e.message); } }
@@ -65,7 +58,7 @@ export default function Settings() {
         <div className="settings-links"><Link to="/sync">Open Sync Center</Link><Link to="/timeline">Recovery timeline</Link></div>
       </section>
       {globalThis.__STATESYNC_ENTRY_KIND__ === "demo" && <section className="sync-engine-panel"><h2>Pair another device</h2><p>Open the live URL in another browser and enter this single-use code within 15 minutes.</p><button className="sync-button" onClick={pair}>Generate pairing code</button>{pairCode && <p role="status"><strong>{pairCode}</strong></p>}{pairError && <p role="alert">{pairError}</p>}</section>}
-      {["private", "demo"].includes(globalThis.__STATESYNC_ENTRY_KIND__) && <section className="sync-engine-panel"><h2>Workspace access</h2><p className="sync-muted">Return to the welcome page. Local drafts are retained; demo access requires another paired device or a valid pairing code to return.</p><button type="button" className="sync-button" disabled={leaving || online === false} onClick={logout}>{leaving ? "Signing out…" : "Switch Workspace / Logout"}</button>{logoutError && <p role="alert" className="sync-error">{logoutError}</p>}</section>}
+      {supported && <section className="sync-engine-panel"><h2>Workspace access</h2><p className="sync-muted">Return to the welcome page. Local drafts are retained; demo access requires another paired device or a valid pairing code to return.</p><button type="button" className="sync-button" disabled={logoutDisabled} onClick={logout}>{leaving ? "Signing out…" : "Switch Workspace / Logout"}</button>{logoutError && <p role="alert" className="sync-error">{logoutError}</p>}</section>}
       <section className="sync-engine-panel"><h2>About StateSync</h2><p>Websites That Resume Themselves</p><p className="sync-muted">Local-first operational state continuity. Single-user demo workspace.</p></section>
     </section>
   );
