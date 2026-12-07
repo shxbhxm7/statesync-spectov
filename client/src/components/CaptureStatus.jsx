@@ -7,7 +7,8 @@ export default function CaptureStatus({ status, error, onRetry }) {
 
   return (
     <div
-      className={`capture-status${isActive ? " status-glow" : ""}`}
+      className={`capture-status${isActive ? " status-glow" : status === CAPTURE_STATUS.OFFLINE ? " status-offline" : ""}`}
+      data-capture-status={status}
       role="status"
       aria-live="polite"
       style={{ "--capture-status-color": config.color }}

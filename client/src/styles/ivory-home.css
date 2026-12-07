@@ -24,7 +24,7 @@
 .home-page .demo-walkthrough footer { padding-top: 12px; border-top: 1px solid var(--border); }
 .home-page .demo-walkthrough a, .home-page .remote-recovery-link a { color: var(--forest); text-decoration: underline; text-underline-offset: 3px; }
 /* Match the mockup's charcoal resume area and separate ivory captured-state panel. */
-.main .home-page .resume-card { --text: var(--charcoal); --muted: #575D56; --border: #959E91; background: transparent; border: 0; padding: 0; gap: 16px; grid-template-columns: minmax(0, 2fr) minmax(240px, 1fr); color: var(--charcoal); }
+.main .home-page .resume-card { --text: var(--charcoal); --muted: #575D56; --border: #D3D5CE; background: transparent; border: 0; padding: 0; gap: 16px; grid-template-columns: minmax(0, 2fr) minmax(240px, 1fr); color: var(--charcoal); }
 .home-page .resume-content { --text: var(--ivory); --muted: #D5DBD3; --border: #657065; background: var(--charcoal); color: var(--ivory); border-radius: 10px; padding: 22px; color-scheme: dark; }
 .main .home-page .resume-card .resume-title { font-size: 26px; }
 .main .home-page .resume-card .resume-button { background: var(--ivory); border-color: var(--ivory); color: var(--charcoal); }
@@ -77,11 +77,11 @@
 .layout .main .home-page .workspace-search input { width: 100%; padding-left: 42px; height: 44px; border-color: var(--border); background: #EFEEE8; }
 .home-page .workspace-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 24px; }
 .home-page .workspace-heading .page-intro { margin: 0; }
-.layout .main .home-page .demo-walkthrough { margin: 0 0 24px; padding: 22px 26px 20px; gap: 16px; }
+.layout .main .home-page .demo-walkthrough { margin: 0 0 20px; padding: 18px 22px 16px; gap: 10px; }
 .layout .main .home-page .demo-walkthrough h2 { font-size: 25px; }
 .home-page .demo-walkthrough li strong::before { content: counter(guide) '. '; color: var(--charcoal); }
 .home-page .demo-walkthrough li span { margin-left: 17px; }
-.home-page .demo-walkthrough .guide-icon { width: 44px; height: 44px; padding: 10px; }
+.home-page .demo-walkthrough .guide-icon { width: 38px; height: 38px; padding: 8px; margin-bottom: 6px; }
 .home-page .demo-walkthrough footer { border-top: 0; padding-top: 4px; }
 .main .home-page .resume-card { grid-template-columns: minmax(0, 2.2fr) minmax(240px,1fr); gap: 24px; align-items: stretch; }
 .main .home-page .resume-content { position: relative; isolation: isolate; overflow: hidden; padding: 24px 28px; }
@@ -108,12 +108,12 @@
 @media (max-width: 520px) { .layout .main .home-page .demo-walkthrough { padding: 16px; } .main .home-page .resume-content { padding: 16px; } .home-page .dashboard-card { flex-wrap: wrap; gap: 8px; padding: 10px; } .home-page .dashboard-card-link { flex-basis: 100%; grid-template-columns: 64px minmax(0,1fr); grid-template-rows: auto auto auto; gap: 4px 10px; } .home-page .dashboard-preview { grid-row: 1 / 4; } .home-page .dashboard-status { grid-column: 2; grid-row: 3; justify-self: start; } .home-page .dashboard-delete { margin-left: auto; } }
 
 /* Final reference typography and spacing. */
-.layout .main .home-page .demo-walkthrough header { margin-bottom: -9px; }
+.layout .main .home-page .demo-walkthrough header { margin-bottom: 0; }
 .layout .main .home-page .demo-walkthrough > p { font-size: 15px; color: var(--charcoal); }
 .home-page .demo-walkthrough li strong { font-size: 15px; }
 .home-page .demo-walkthrough li span { font-size: 14px; }
 .layout .main .home-page .primary-button { font-size: 14px; padding: 10px 19px; min-height: 44px; }
-.main .home-page .resume-card .captured-state { --border: #959E91; }
+.main .home-page .resume-card .captured-state { --border: #D3D5CE; }
 .main .home-page .resume-card .captured-row { font-size: 14px; }
 .main .home-page .resume-card .resume-content .resume-label { font-size: 14px; }
 .main .home-page .resume-card .resume-description { font-size: 14px; }
@@ -121,3 +121,11 @@
 .main .home-page .resume-card .resume-button { min-width: 132px; }
 .home-page .section-title { font-size: 23px; }
 @media (max-width: 520px) { .layout .main .home-page .demo-walkthrough header { margin-bottom: 0; } .home-page .section-title { font-size: 20px; } }
+
+/* Keep the collapsed guide separated from the resume panel. */
+.layout .main .home-page .demo-walkthrough-toggle { margin-bottom: 16px; }
+.layout .main .home-page .demo-walkthrough ol { margin-block: 0; }
+.layout .main .home-page .demo-walkthrough li span { margin-top: 4px; line-height: 1.4; }
+@media (max-width: 520px) {
+  .layout .main .home-page .demo-walkthrough .guide-icon { margin-bottom: 0; }
+}

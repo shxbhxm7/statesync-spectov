@@ -13,7 +13,7 @@ const guideIcons = [
 
 export default function DemoGuide({ onCreate, disabled }) {
   const [open, setOpen] = useState(true);
-  if (!open) return <button type="button" className="secondary-button" onClick={() => setOpen(true)}>Show walkthrough</button>;
+  if (!open) return <button type="button" className="secondary-button demo-walkthrough-toggle" onClick={() => setOpen(true)}>Show walkthrough</button>;
   return <section className="demo-walkthrough" aria-label="Explore StateSync">
     <header><h2>Explore StateSync</h2><button type="button" className="secondary-button" onClick={() => setOpen(false)}>Dismiss guide</button></header>
     <p>Try these five steps to experience operational state continuity.</p>
