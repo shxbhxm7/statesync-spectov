@@ -1,15 +1,16 @@
+import { CAPTURE_STATUS } from "../state/captureStatus.js";
 import { SYNC_STATUS } from "../storage/syncStatus.js";
 import { ENGINE_STATUS } from "./syncEngineConfig.js";
 
-// Centralized status colours for the dark theme.
+// Theme-aware presentation colours; labels and retry policy are unchanged.
 const STATUS_COLORS = Object.freeze({
-  SUCCESS: "#4ade80",
-  PENDING: "#fbbf24",
-  ACTIVE: "#60a5fa",
-  RETRY: "#fb923c",
-  ERROR: "#f87171",
-  CONFLICT: "#c084fc",
-  NEUTRAL: "#a3a3a3",
+  SUCCESS: "var(--status-success, #4ade80)",
+  PENDING: "var(--status-pending, #fbbf24)",
+  ACTIVE: "var(--status-active, #60a5fa)",
+  RETRY: "var(--status-retry, #fb923c)",
+  ERROR: "var(--status-error, #f87171)",
+  CONFLICT: "var(--status-conflict, #c084fc)",
+  NEUTRAL: "var(--status-neutral, #a3a3a3)",
 });
 
 const UNKNOWN_STATUS = Object.freeze({
@@ -105,4 +106,72 @@ export function formatSyncTimestamp(timestamp) {
   }
 
   return new Date(timestamp).toLocaleString();
+}
+
+const CAPTURE_PRESENTATION = {
+  [CAPTURE_STATUS.IDLE]: {
+    label: "Preparing state capture",
+    color: STATUS_COLORS.NEUTRAL,
+  },
+
+  [CAPTURE_STATUS.LOCAL_SAVING]: {
+    label: "Saving locally...",
+    color: STATUS_COLORS.PENDING,
+  },
+
+  [CAPTURE_STATUS.PENDING]: {
+    label: "Saved locally · Pending sync",
+    color: STATUS_COLORS.PENDING,
+  },
+
+  [CAPTURE_STATUS.SYNCING]: {
+    label: "Synchronizing state...",
+    color: STATUS_COLORS.ACTIVE,
+  },
+
+  [CAPTURE_STATUS.SYNCED]: {
+    label: "Working state synchronized",
+    color: STATUS_COLORS.SUCCESS,
+  },
+
+  [CAPTURE_STATUS.OFFLINE]: {
+    label: "Offline · Saved locally",
+    color: STATUS_COLORS.PENDING,
+  },
+
+  [CAPTURE_STATUS.RETRY_WAIT]: {
+    label: "Saved locally · Automatic retry scheduled",
+    color: STATUS_COLORS.PENDING,
+    retryable: true,
+  },
+
+  [CAPTURE_STATUS.FAILED]: {
+    label: "Synchronization failed · Saved locally",
+    color: STATUS_COLORS.ERROR,
+    retryable: true,
+  },
+
+  [CAPTURE_STATUS.CONFLICT]: {
+    label: "Synchronization conflict",
+    color: STATUS_COLORS.CONFLICT,
+  },
+
+  [CAPTURE_STATUS.LOCAL_ERROR]: {
+    label: "Local storage failed",
+    color: STATUS_COLORS.ERROR,
+    retryable: true,
+  },
+
+  [CAPTURE_STATUS.OBSERVATION_ERROR]: {
+    label: "Unable to confirm synchronization status",
+    color: STATUS_COLORS.ERROR,
+  },
+};
+
+export function getCapturePresentation(status) {
+  return Object.hasOwn(CAPTURE_PRESENTATION, status) ? CAPTURE_PRESENTATION[status] : UNKNOWN_STATUS;
+}
+
+export function getNetworkPresentation(online) {
+  return online === true ? { label: "Online", color: STATUS_COLORS.SUCCESS } : online === false ? { label: "Offline", color: STATUS_COLORS.PENDING } : { label: "Checking connection", color: STATUS_COLORS.NEUTRAL };
 }

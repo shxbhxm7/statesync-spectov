@@ -10,7 +10,7 @@ const links = [
 ];
 export default function Sidebar() {
   return <aside className="sidebar">
-    <div className="logo"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M12 2 21 7v5l-5 3v-5l-4-2-4 2-5-3z M3 12l5-3v5l4 2 4-2 5 3-9 5-9-5z"/></svg>StateSync</div>
+    <div className="logo"><img src="/favicon.svg?v=2" alt="" width={28} height={28} className="brand-logo" />StateSync</div>
     <nav className="nav" aria-label="Main navigation">{links.map(([to,label,path]) => <NavLink key={to} to={to} end={to === "/"}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={path}/></svg>{label}</NavLink>)}</nav>
     <GlobalSyncIndicator />
     <div className="role-card">Demo workspace · Editor</div>

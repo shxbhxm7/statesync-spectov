@@ -1,4 +1,5 @@
-import { lazy, Suspense } from "react";
+import { pageTitle } from "./utils/pageTitle.js";
+import { lazy, Suspense, useEffect } from "react";
 import LoadingSkeleton from "./components/LoadingSkeleton.jsx";
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from "react-router-dom";
 import SyncProvider from "./context/SyncProvider.jsx";
@@ -15,6 +16,7 @@ const Settings = lazy(() => import("./pages/Settings.jsx"));
 function WorkspaceRoutes() {
   const location = useLocation();
   const navigate = useNavigate();
+  useEffect(() => { document.title = pageTitle(location.pathname); }, [location.pathname]);
   return (
     <RouteErrorBoundary key={location.pathname} onHome={() => {
       if (location.pathname === "/") window.location.reload();

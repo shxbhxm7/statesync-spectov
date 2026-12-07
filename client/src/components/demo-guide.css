@@ -1,0 +1,4 @@
+ .demo-walkthrough{margin:20px 0;padding:20px;border:1px solid #444;border-radius:12px;display:grid;gap:14px;min-width:0}
+.demo-walkthrough header,.demo-walkthrough footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.demo-walkthrough h2,.demo-walkthrough p{margin:0}.demo-walkthrough ol{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px;margin:0;padding-left:22px}.demo-walkthrough li{padding-left:4px;overflow-wrap:anywhere}.demo-walkthrough li span{display:block;font-size:13px;opacity:.85;margin-top:6px}.demo-walkthrough a{text-decoration:underline}.demo-walkthrough button{min-height:44px}
+@media(max-width:800px){.demo-walkthrough ol{grid-template-columns:1fr;gap:12px}}

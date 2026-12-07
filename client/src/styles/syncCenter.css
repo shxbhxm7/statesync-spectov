@@ -242,3 +242,5 @@
     grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
   }
 }
+
+.device-actions { display: flex; flex-wrap: wrap; gap: 8px; }

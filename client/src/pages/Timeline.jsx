@@ -58,7 +58,7 @@ export default function Timeline() {
       <button className="sync-button" disabled={busy} onClick={() => setReview(null)}>Cancel</button>
     </section>}
     {online === true && <div className="sync-session-list">
-      {rows.length === 0 && <p>No history loaded yet.</p>}
+      {rows.length === 0 && !error && <p className="sync-empty">No history loaded yet. Historical checkpoints appear after state synchronization.</p>}
       {rows.map(row => { const session = parseRemoteSession(row); return <article className="sync-session" key={row.id}>
         <div className="sync-session-main"><h3>{session?.snapshot.state.document.title || "Legacy snapshot"}</h3>
           <p>{session?.snapshot.state.deviceName || "Unknown device"} · Revision {row.revision} · {row.reason}</p><details className="technical-details"><summary>Device ID</summary><p>{row.device_id}</p></details><p>{formatSyncTimestamp(Date.parse(row.recorded_at))}</p></div>

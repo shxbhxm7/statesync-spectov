@@ -1,0 +1,8 @@
+User-agent: *
+Disallow: /editor/
+Disallow: /dashboards
+Disallow: /devices
+Disallow: /timeline
+Disallow: /sync
+Disallow: /settings
+Disallow: /api/

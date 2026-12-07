@@ -1,0 +1,8 @@
+.state-inspector { border: 1px solid #444; border-radius: 10px; padding: 16px; margin: 16px 0; min-width: 0; }
+.state-inspector summary { cursor: pointer; font-weight: 600; overflow-wrap: anywhere; }
+.state-inspector summary span { display: inline-block; margin-inline-start: 12px; font-size: 12px; font-weight: 400; }
+.state-inspector p, .state-inspector dt { font-size: 13px; opacity: .8; line-height: 1.5; }
+.state-inspector dl { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,180px),1fr)); gap: 12px; }
+.state-inspector dl div { border: 1px solid #444; padding: 10px; border-radius: 6px; min-width: 0; }
+.state-inspector dd { margin: 4px 0 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.state-inspector summary:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }

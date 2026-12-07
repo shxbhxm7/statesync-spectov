@@ -1,3 +1,4 @@
+import StateInspector from "../components/StateInspector.jsx";
 import LoadingSkeleton from "../components/LoadingSkeleton.jsx";
 import { useEffect, useReducer, useState, useRef } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
@@ -375,6 +376,8 @@ export default function Editor() {
         </div>
       </div>
 
+      <StateInspector capture={capture} />
+
       <WorkingTools state={state} dispatch={dispatch} disabled={isBusy} />
 
       <div className="editor-layout">
@@ -407,7 +410,7 @@ export default function Editor() {
 
           {state.widgets.length === 0 ? (
             <div className="empty-state">
-              Add a widget to start building your dashboard.
+              Add a widget from the widget library to begin capturing your working session.
             </div>
           ) : (
             <div className="editor-widget-grid">
