@@ -5,6 +5,7 @@ import { Link } from "react-router-dom";
 import { getDeviceId, getDeviceName } from "../state/deviceId.js";
 import { saveDeviceName } from "../state/devicePreferences.js";
 import { useSyncState } from "../hooks/useSync.js";
+import { getNetworkPresentation } from "../sync/syncPresentation.js";
 import "../styles/syncCenter.css";
 import "../styles/settings.css";
 
@@ -56,7 +57,7 @@ export default function Settings() {
       <section className="sync-engine-panel">
         <h2>Synchronization and recovery</h2>
         <dl className="settings-facts">
-          <div><dt>Network status</dt><dd>{online == null ? "Checking" : online ? "Online" : "Offline"}</dd></div>
+          <div><dt>Network status</dt><dd className={online === true ? "status-glow" : undefined} style={{ color: getNetworkPresentation(online).color }}>{online == null ? "Checking" : online ? "Online" : "Offline"}</dd></div>
           <div><dt>Automatic state capture</dt><dd>Enabled in editor</dd></div>
           <div><dt>Offline persistence</dt><dd>Local snapshots</dd></div>
           <div><dt>Conflict resolution</dt><dd>Manual</dd></div>

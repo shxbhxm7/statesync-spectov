@@ -1,6 +1,7 @@
 import DemoGuide from "../components/DemoGuide.jsx";
 import CreateDashboardDialog from "../components/CreateDashboardDialog.jsx";
 import "../styles/home-polish.css";
+import "../styles/ivory-home.css";
 import LoadingSkeleton from "../components/LoadingSkeleton.jsx";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -202,14 +203,14 @@ export default function Home() {
     <div className="home-page">
       {createOpen && <CreateDashboardDialog online={online} creating={creating} error={createError} onSubmit={handleCreateDashboard} onClose={() => setCreateOpen(false)} />}
       <header className="topbar">
-        <input
+        <div className="workspace-search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input
           type="search"
           className="search-input"
-          placeholder="Search dashboards"
+          placeholder="Search dashboards..."
           aria-label="Search dashboards"
           value={search}
           onChange={(event) => setSearch(event.target.value)}
-        />
+        /></div>
 
         <div className="topbar-actions">
           <div
@@ -219,7 +220,10 @@ export default function Home() {
             <span className="status-dot" />
             {connectionLabel}
           </div>
+        </div>
+      </header>
 
+      <div className="workspace-heading"><div className="page-intro"><h1>Your workspace</h1><p>Continue your work across devices with seamless state recovery.</p></div>
           <button
             type="button"
             className="primary-button"
@@ -233,10 +237,7 @@ export default function Home() {
           >
             {creating ? "Creating..." : "+ New dashboard"}
           </button>
-        </div>
-      </header>
-
-      <div className="page-intro"><h1>Your workspace</h1><p>Continue your work across devices with seamless state recovery.</p></div>
+      </div>
       {globalThis.__STATESYNC_ENTRY_KIND__ === "demo" && <DemoGuide onCreate={openCreateDialog} disabled={creating || loading || !online} />}
       {renderResumeSection()}
 

@@ -2,15 +2,15 @@ import { CAPTURE_STATUS } from "../state/captureStatus.js";
 import { SYNC_STATUS } from "../storage/syncStatus.js";
 import { ENGINE_STATUS } from "./syncEngineConfig.js";
 
-// Centralized status colours for the dark theme.
+// Theme-aware presentation colours; labels and retry policy are unchanged.
 const STATUS_COLORS = Object.freeze({
-  SUCCESS: "#4ade80",
-  PENDING: "#fbbf24",
-  ACTIVE: "#60a5fa",
-  RETRY: "#fb923c",
-  ERROR: "#f87171",
-  CONFLICT: "#c084fc",
-  NEUTRAL: "#a3a3a3",
+  SUCCESS: "var(--status-success, #4ade80)",
+  PENDING: "var(--status-pending, #fbbf24)",
+  ACTIVE: "var(--status-active, #60a5fa)",
+  RETRY: "var(--status-retry, #fb923c)",
+  ERROR: "var(--status-error, #f87171)",
+  CONFLICT: "var(--status-conflict, #c084fc)",
+  NEUTRAL: "var(--status-neutral, #a3a3a3)",
 });
 
 const UNKNOWN_STATUS = Object.freeze({

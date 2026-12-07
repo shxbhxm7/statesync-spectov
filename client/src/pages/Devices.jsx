@@ -77,7 +77,7 @@ export default function Devices() {
       </header>
       <div className="sync-engine-panel">
         <h2>This device: {getDeviceName()}</h2>
-        <p role="status" className="sync-muted">{connected ? "Live updates connected" : "Live updates unavailable — manual refresh available"}</p>
+        <p role="status" className={`sync-muted${connected ? " status-glow" : ""}`} style={connected ? { color: "var(--status-success)" } : undefined}>{connected ? "Live updates connected" : "Live updates unavailable — manual refresh available"}</p>
         <details className="technical-details"><summary>Device details</summary><p>Device ID: {getDeviceId()}</p></details>
         <p className="sync-muted">Remote recovery uses the last uploaded state. Existing local sessions are never replaced here. Review competing versions in the recovery timeline.</p>
         <div className="device-actions"><button className="sync-button" onClick={() => navigate("/timeline")}>Open recovery timeline</button><button className="sync-button" onClick={() => navigate("/settings")}>Pair another device</button></div>

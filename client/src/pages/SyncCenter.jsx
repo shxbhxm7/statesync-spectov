@@ -8,8 +8,11 @@ import { useSyncCommands } from "../hooks/useSyncCommands.js";
 
 import {
   getEnginePresentation,
+  getNetworkPresentation,
   formatSyncTimestamp,
 } from "../sync/syncPresentation.js";
+
+import { ENGINE_STATUS } from "../sync/syncEngineConfig.js";
 
 import { SYNC_STATUS } from "../storage/syncStatus.js";
 
@@ -107,7 +110,7 @@ export default function SyncCenter() {
 
       <section className="sync-engine-panel">
         <div
-          className="sync-status-indicator"
+          className={`sync-status-indicator${engine.status === ENGINE_STATUS.IDLE || engine.status === ENGINE_STATUS.SYNCING ? " status-glow" : ""}`}
           style={{ color: presentation.color }}
           role="status"
         >
@@ -116,13 +119,9 @@ export default function SyncCenter() {
           {presentation.label}
         </div>
 
-        <p className="sync-muted">
+        <p className={`sync-muted${engine.online === true ? " status-glow" : ""}`} style={{ color: getNetworkPresentation(engine.online).color }}>
           Network:{" "}
-          {engine.online === null
-            ? "Checking..."
-            : engine.online
-              ? "Online"
-              : "Offline"}
+          {engine.online === null ? "Checking..." : engine.online ? "Online" : "Offline"}
         </p>
 
         <p className="sync-muted">

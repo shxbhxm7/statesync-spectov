@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import './index.css';
 import './styles/monochrome.css';
 import './styles/production-polish.css';
+import './styles/ivory-theme.css';
 import { discoverEntry } from './workspaceEntry.js';
 import Welcome from './pages/Welcome.jsx';
 const root = createRoot(document.getElementById('root'));

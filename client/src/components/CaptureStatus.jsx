@@ -1,47 +1,23 @@
 import { getCapturePresentation } from "../sync/syncPresentation.js";
+import { CAPTURE_STATUS } from "../state/captureStatus.js";
 
 export default function CaptureStatus({ status, error, onRetry }) {
   const config = getCapturePresentation(status);
+  const isActive = status === CAPTURE_STATUS.SYNCED || status === CAPTURE_STATUS.SYNCING;
 
   return (
     <div
+      className={`capture-status${isActive ? " status-glow" : ""}`}
       role="status"
       aria-live="polite"
-      style={{
-        display: "flex",
-        alignItems: "center",
-        flexWrap: "wrap",
-        gap: "8px",
-        fontSize: "12px",
-      }}
+      style={{ "--capture-status-color": config.color }}
     >
-      <span
-        aria-hidden="true"
-        style={{
-          width: "7px",
-          height: "7px",
-          borderRadius: "50%",
-          backgroundColor: config.color,
-          flexShrink: 0,
-        }}
-      />
-
-      <span title={error || undefined}>{config.label}</span>
-
+      <span className="capture-status-dot" aria-hidden="true" />
+      <span className="capture-status-label" title={error || undefined}>
+        {config.label}
+      </span>
       {config.retryable && onRetry && (
-        <button
-          type="button"
-          onClick={onRetry}
-          style={{
-            background: "transparent",
-            border: "1px solid currentColor",
-            borderRadius: "4px",
-            color: config.color,
-            cursor: "pointer",
-            fontSize: "11px",
-            padding: "3px 8px",
-          }}
-        >
+        <button type="button" onClick={onRetry} className="capture-status-retry">
           Retry
         </button>
       )}
